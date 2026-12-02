@@ -36,8 +36,8 @@ payment step, a queue. The window has to cover your worst case, not your median.
 leaked or shared token is worth anything to someone who intercepts it.
 
 :::caution
-The verified timeout is the one that fails silently in production. It is measured against your server's clock reaching
-Prosopo, so it has to cover your slowest path — retries, cold starts, a queued job between submit and verify — not your
+The verified timeout is the one that fails silently in production. It is measured on Prosopo's clock, from when the
+solution was submitted to when your verify call arrives, so it has to cover your slowest path — retries, cold starts, a queued job between submit and verify — not your
 average one. Set below that and the symptom is genuine users failing verification with a valid token.
 :::
 

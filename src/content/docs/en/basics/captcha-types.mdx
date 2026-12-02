@@ -1,6 +1,6 @@
 ---
 title: CAPTCHA types
-description: Choose which challenge a site serves — frictionless, Proof of Work, puzzle or image — in the Prosopo portal.
+description: Choose which challenge a site serves — frictionless, Proof of Work, puzzle, image or icon order — in the Prosopo portal.
 ---
 import {Image} from 'astro:assets';
 import ProcaptchaGIF from '~/assets/procaptcha-pow.gif';
@@ -9,7 +9,7 @@ import PoWSettings from '~/assets/pow-settings.png';
 import PuzzleSettings from '~/assets/puzzle-settings.png';
 import CaptchaTypeSettings from '~/assets/captcha-type-settings.png';
 
-Procaptcha can serve four types of challenge: `frictionless`, `pow`, `puzzle` and `image`.
+Procaptcha can serve five types of challenge: `frictionless`, `pow`, `puzzle`, `image` and `iconOrder`.
 
 The type is a property of the site key, chosen in the [Prosopo portal](https://portal.prosopo.io). The widget is told
 which challenge to run by the server when the session starts, so there is nothing to set in your markup or your
@@ -26,11 +26,12 @@ risk score it comes back with:
 - **Higher risk** — a puzzle: drag the piece into the gap.
 - **Highest risk** — an image CAPTCHA.
 
-So frictionless is not a fourth kind of challenge; it is the three below, chosen per visitor. Where the boundary
-between them sits is the [Safety Threshold](/en/basics/safety-threshold/), and you can opt a site out of the image
-band or the puzzle band (though not both).
+So frictionless is not a challenge of its own; it picks one of the others per visitor. Where the boundary
+between them sits is the [Safety Threshold](/en/basics/safety-threshold/). Under **Challenge types** you can opt a site
+out of image, puzzle or icon order challenges. Turn them all off and Proof of Work is the only challenge; the portal
+warns you before you untick the last one.
 
-The remaining three types serve that one challenge to everybody, every time, and do not interrogate the browser
+The remaining types serve that one challenge to everybody, every time, and do not interrogate the browser
 environment at all. Pick one of them only if you specifically want a single challenge for all visitors.
 
 ## Proof of work (PoW) CAPTCHA
@@ -70,6 +71,11 @@ An image CAPTCHA challenge requires the user to select the images that match the
 
 How many of those selections a user has to get right is the
 [Image Accuracy Threshold](/en/advanced/image-threshold/), set per site in the portal.
+
+## Icon Order CAPTCHA
+
+An `iconOrder` challenge asks the user to click the icons named by the legend, in the order shown. The **Icon Order**
+option appears in the portal only when it is enabled for your account.
 
 ## Choosing the type
 

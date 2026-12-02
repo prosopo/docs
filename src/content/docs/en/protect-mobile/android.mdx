@@ -1,0 +1,139 @@
+---
+title: Android SDK
+description: Add the Prosopo Protect Android SDK to your app. It signs requests from OkHttp, HttpURLConnection and WebView with a hardware-attested key so Protect can refuse emulators, rooted devices and scripts.
+---
+
+The Prosopo Protect Android SDK signs your app's requests with a key held in the phone's secure hardware, so the [Protect edge](/en/protect-edge/) can tell your real app on a real phone from a script, an emulator or a rooted device. Read [Protect for mobile apps](/en/protect-mobile/) first for how the pieces fit together.
+
+- **Package:** [`io.prosopo:android-sdk`](https://central.sonatype.com/artifact/io.prosopo/android-sdk) on Maven Central
+- **Requires:** Android 7.0 (API 24) or later
+
+## Install
+
+Add the dependency to your app module, using the newest version listed on [Maven Central](https://central.sonatype.com/artifact/io.prosopo/android-sdk/versions) (1.1.1 at the time of writing):
+
+```kotlin
+dependencies {
+    implementation("io.prosopo:android-sdk:1.1.1")
+}
+```
+
+Keep the SDK up to date: newer releases fix device-attestation problems that would otherwise block real users.
+
+The SDK declares the `ACCESS_NETWORK_STATE` permission itself.
+
+## Initialise
+
+Create one `ProsopoProtect` instance for your app, for example in your `Application` class:
+
+```kotlin
+import io.prosopo.protect.ProsopoProtect
+import io.prosopo.protect.ProsopoProtectConfig
+
+val config = ProsopoProtectConfig.Builder(siteKey = "your-site-key")
+    .protectUrl("https://protect.example.com")
+    .build()
+
+val sdk = ProsopoProtect(application, config)
+```
+
+Creating the instance starts key registration (and Play Integrity, if enabled) in the background. The Protect session is created on the first protected request.
+
+### Options
+
+| Option | Required | Default | Description |
+|--|--|--|--|
+| `siteKey` | Yes | | Your Prosopo site key. |
+| `protectUrl` | Yes | | Your Protect endpoint, e.g. `https://protect.example.com`. |
+| `baseDomain` | No | `protectUrl` host without its first label | The site you are protecting. Prosopo headers, the session cookie and signatures are only sent to this domain and its subdomains, over HTTPS. Requests to any other host are left alone. |
+| `gcloudProjectNumber` | No | | Your app's Google Cloud project number. Turns on Google Play Integrity as well as key attestation. See [Play Integrity](#play-integrity). |
+| `integrityIntervalMs` | No | `86400000` (24 hours) | How old a cached Play Integrity token may get before it is renewed. |
+| `attestationPolicy` | No | `STRONGBOX_PREFERRED` | Which secure hardware holds the key: `STRONGBOX_PREFERRED`, `TEE_MINIMUM` or `REQUIRE_STRONGBOX`. |
+
+`build()` throws `IllegalArgumentException` if `siteKey` is blank or `protectUrl` is not set.
+
+## Sign your requests
+
+### OkHttp
+
+Add the SDK as a **network** interceptor:
+
+```kotlin
+import io.prosopo.protect.ProsopoProtectOkHttp
+import okhttp3.OkHttpClient
+
+val client = OkHttpClient.Builder()
+    .addNetworkInterceptor(ProsopoProtectOkHttp(sdk))
+    .build()
+```
+
+As a network interceptor it runs after OkHttp adds your `CookieJar`'s cookies, so the `prosopo_session` cookie is merged into that header. It also runs once per redirect, so a redirect to another host gets no Prosopo credentials. `addInterceptor` works too, but only if your client has no `CookieJar` returning cookies for the protected site, because OkHttp would replace the `Cookie` header after the SDK set it.
+
+### HttpURLConnection
+
+```kotlin
+import io.prosopo.protect.ProsopoProtectHttpUrlConnection
+import java.net.URL
+
+val connection = ProsopoProtectHttpUrlConnection.open(URL("https://api.example.com/listings"), sdk)
+val status = connection.responseCode
+if (connection.isBlocked()) {
+    // Protect blocked this request
+}
+connection.disconnect()
+```
+
+### WebView
+
+Wrap your `WebView` so pages on the protected site, and the `fetch` and `XMLHttpRequest` calls they make, carry the same headers and session as your native requests:
+
+```kotlin
+import io.prosopo.protect.ProsopoProtectWebview
+
+val protectedWebView = ProsopoProtectWebview.wrap(myWebView, sdk)
+protectedWebView.loadUrl("https://example.com/account")
+```
+
+Pages from other origins get nothing.
+
+The WebView keeps the session protect.js gives it, and from 1.1.0 your signed native requests carry that session, so Protect can tell that the app and the pages it shows are the same phone. This works with any WebView in your app, wrapped or not, because Android WebViews share one cookie store.
+
+## Handle a block
+
+A blocked request comes back as HTTP `403` with the header `X-Prosopo-Decision: block`. See [Blocked requests](/en/protect-edge/blocked-requests/) for the whole response. Show your own message rather than retrying.
+
+From 1.1.0 the SDK can show your site's block page instead, the same branded page web visitors see, with the support form if it is turned on:
+
+```kotlin
+val config = ProsopoProtectConfig.Builder(siteKey = "your-site-key")
+    .protectUrl("https://protect.example.com")
+    .blockHandling(BlockHandling.SHOW_PAGE)
+    .build()
+```
+
+A blocked request then also opens the page full screen with a close button. The blocked response still reaches your code. One page opens at a time, and once it is closed the next blocked request opens it again. If your app polls in the background, set `blockPageQuietMs` (for example `5 * 60 * 1000L`) to keep it closed for a while after the person closes it. A block that sends `retry-after` stays closed until it lifts. The default, `MANUAL`, leaves the block to your app; you can still open the page yourself with `sdk.showBlockedPage(block)`, where `block` comes from `ProsopoBlock.from(response)` or `connection.block()`.
+
+## Play Integrity
+
+Without `gcloudProjectNumber`, the SDK uses Android hardware key attestation only: the phone's secure hardware signs a certificate chain, rooted at Google, that proves the key lives in that hardware and records whether the bootloader is locked.
+
+With `gcloudProjectNumber`, the SDK also fetches a Google Play Integrity token, which adds Google's verdict on the device, and on whether the app binary is the one Google Play distributes. Protect decodes the token through your Google Cloud project, so ask your Prosopo account manager to connect the project before you ship a build with it turned on.
+
+## Portal settings
+
+Under **Android apps** on the **Mobile apps** tab of your [Protect settings](/en/portal/protect/), add one entry per app that uses this site key, for example a production and a staging build:
+
+- **Package**: the app's `applicationId`, e.g. `com.example.app`.
+- **Google Cloud project** (optional): the project the app's Play Integrity tokens belong to.
+- **Allow VM / emulator**: accept Google-signed emulators. Leave this off for production; turn it on for a staging build that runs in CI.
+- **Allow rooted devices**: accept devices below Google's device integrity bar and phones with an unlocked bootloader.
+- **Require strong integrity**: only accept phones with a recent security update and hardware-backed keys. This refuses real phones that are behind on updates, so use it when abuse outweighs that cost.
+- **Allow sideloaded builds**: accept app builds Google Play doesn't recognise, such as debug builds installed over adb. On by default.
+- **Allow revoked keyboxes**: accept devices whose attestation keys Google has revoked.
+- **Signing cert SHA-256 digests**: your app's signing certificate digests, comma-separated. Repackaged copies of your app signed with another certificate are refused.
+- **Require integrity verdict**: refuse requests that carry only a hardware key attestation and no Play Integrity verdict. On by default. If your app doesn't set `gcloudProjectNumber`, turn this off, or every device is blocked once its integrity grace period ends.
+- **Integrity grace (seconds)**: how long a newly registered device may make requests before it needs a Play Integrity verdict. 900 (15 minutes) by default.
+
+## Recovery
+
+From 1.0.4, a phone whose key failed to register replaces it on the next app start. On older versions, clearing the app's data or reinstalling the app registers a new key.

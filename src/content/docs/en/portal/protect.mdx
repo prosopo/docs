@@ -8,7 +8,7 @@ i18nReady: true
 
 ## Instances
 
-Click **Create New Instance** and give it an **Instance Name**, **CNAME**, **Global Site Key** and **JTI Expiry (seconds)**.
+Click **+ New instance** (or **Create first instance** if you have none) and give it an **Instance name**, **CNAME**, **Global site key** and **Session token lifetime (seconds)**.
 
 ## Setup
 
@@ -16,16 +16,16 @@ For each instance, **Setup** shows:
 
 - **DNS Configuration**: the record to add at your DNS provider.
 - **Protect Script**: the script tag to add to your pages.
-- **Lambda@Edge Client JWT**: the `CLIENT_JWT` for [AWS Lambda@Edge](/en/protect-edge/lambda-edge/).
+- **Edge client JWT**: the `CLIENT_JWT` for [AWS Lambda@Edge](/en/protect-edge/lambda-edge/) or the [Cloudflare Worker](/en/protect-edge/cloudflare-worker/), where it is set as a Worker secret.
 - **Ingest format**: the API key, webhook URL and an example request body.
 
 ## Settings
 
 - **Risk Thresholds**: the **Challenge Threshold** and **Block Threshold** risk scores.
-- **Enforcement Policy**: the default action per path type (Allow, Captcha or Block).
+- **Enforcement policy**: whether verdicts are enforced, and the action (Allow, Captcha or Block) **On pending**, **On challenge** and **On error**.
 - **IP Category Rules**: what to do with each IP category.
 - **Challenge**: challenge type (Proof of Work, Image Challenge, Puzzle or Frictionless), IP version, captcha grace period, bundle URL and verify URL.
-- **Android Apps**: signing certificate SHA-256 digests and an integrity grace period.
+- **Android apps** (on the **Mobile apps** tab): one entry per Android app on this site key, with its package, device rules, signing certificate SHA-256 digests and integrity grace period. See [Android SDK](/en/protect-mobile/android/#portal-settings).
 - **Cookie Cycling Threshold** and **Window**: how many cookie resets are allowed before a client is treated as suspicious.
 - **Challenge Difficulty by Risk Score**.
 

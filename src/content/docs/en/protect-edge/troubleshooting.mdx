@@ -28,17 +28,17 @@ When in doubt, hit Prosopo directly (bypass the edge worker) with `curl -H "Host
 
 ## Prosopo status codes
 
-Every non-`allow` response from Prosopo sets `X-Prosopo-Status`:
+401 and challenge responses from Prosopo set `X-Prosopo-Status`. Blocks (403) carry `X-Prosopo-Decision: block` instead.
 
 | Status | Meaning |
 |---|---|
-| `no-session` | Request has no `prosopo_session` cookie and hit a path declared as `pathType: json`. Not necessarily an error. This is the expected response for a first-time API call before the client bundle has established a session. |
+| `no-session` | Request has no `prosopo_session` cookie and hit a path declared as `pathType: json`. Not necessarily an error. This is the expected response for a first-time API call before the client bundle has established a session. Also returned when the cookie's session has expired or is unknown; the bundle re-initialises. |
 | `invalid-session` | The `prosopo_session` cookie value can't be parsed (truncated, tampered with, or a stale format). Client should clear the cookie and let the bundle re-initialise. |
-| `session-not-found` | The JTI in the cookie doesn't match any live session record. Usually a session that expired or was evicted from Redis. Client should re-initialise. |
+| `challenge` | JSON response carrying the captcha configuration the client should show. |
 
 ## Blocked by Prosopo
 
-When Prosopo returns `x-prosopo-decision: block`, the response body (HTML for browsers, JSON for API calls) explains why. The `X-Prosopo-Request-Id` header, echoed on every response and also rendered as `Reference: <id>` on the blocked interstitial, is the audit-log key. Quote it in support conversations and we can grep straight to the exact verdict that fired.
+When Prosopo returns `x-prosopo-decision: block`, the response is a `403` with the block page for browsers and JSON for API calls. See [Blocked requests](/en/protect-edge/blocked-requests/) for the full response and how apps should handle it. The `X-Prosopo-Request-Id` header, echoed on every response and also rendered as `Reference: <id>` on the blocked interstitial, is the audit-log key. Quote it in support conversations and we can grep straight to the exact verdict that fired.
 
 Common block sources:
 
@@ -76,15 +76,15 @@ Common block sources:
 2. Filter for `protect.bundle.js`. If it's not there, the `<script>` tag isn't reaching your HTML. Check your header or footer template.
 3. Filter for `/api/protect/init`. It should be a `POST` to `https://protect.<your-domain>` returning 200 with `Set-Cookie: prosopo_session=…`.
 
-   - If it's going to `https://js.protect.prosopo.io/api/protect/init` instead and getting a 405, your snippet is missing the `window.prosopo_config` block. Add it above the `<script src=…>` line. See [the CF Worker install step](/protect-edge/cloudflare-worker#2a-add-the-protect-script-to-your-pages).
+   - If it's going to `https://js.protect.prosopo.io/api/protect/init` instead and getting a 405, your snippet is missing the `window.prosopo_config` block. Add it above the `<script src=…>` line. See [the CF Worker install step](/en/protect-edge/cloudflare-worker#2a-add-the-protect-script-to-your-pages).
    - If it's going to the right hostname but returning `4xx`, check the Portal settings and DNS.
 4. Filter for cookies. The `prosopo_session` cookie should be set with `Domain=.<your-domain>` after the init call.
 
 ## Bundle rotation errors after a telemetry redeploy
 
-**Symptom:** Immediately after Prosopo publishes a new telemetry runtime bundle, some legitimate telemetry POSTs from your users fail with 400 `Failed to decrypt telemetry payload`. Volume declines over minutes to hours.
+**Symptom:** Immediately after Prosopo publishes a new telemetry runtime bundle, some legitimate telemetry POSTs from your users are silently dropped. They still return 200. Volume declines over minutes to hours.
 
-**Cause:** Browsers that had cached an older telemetry bundle continue to encrypt telemetry with the old public key. Once the rotation happens on our side, only the new private key is retained, so old-key payloads fail decryption. The bundle catches the 400 silently. No user-visible impact.
+**Cause:** Browsers that had cached an older telemetry bundle continue to encrypt telemetry with the old public key. Once the rotation happens on our side, only the new private key is retained, so old-key payloads can't be decrypted and are dropped. The client sees nothing. No user-visible impact.
 
 **Fix:** No action. The transient decays as browser caches expire and users reload pages. Session initialisation, verdict lookups, and captcha flows are unaffected. They use the client bundle's public request path, not the telemetry channel.
 
@@ -110,7 +110,7 @@ Check the dashboard's traffic summary for your site to see request throughput br
 
 **Cause:** Someone edited your Protect instance's settings on the dashboard, or our sync process pushed a stale copy back over a manual Redis edit.
 
-**Fix:** Cross-check the current Portal settings against the [Portal settings checklist](/protect-edge/cloudflare-worker#portal-settings-checklist). If a field doesn't match, the dashboard is the source of truth; update there.
+**Fix:** Cross-check the current Portal settings against the [Portal settings checklist](/en/protect-edge/cloudflare-worker#portal-settings-checklist). If a field doesn't match, the dashboard is the source of truth; update there.
 
 ## Getting help
 

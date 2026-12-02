@@ -5,7 +5,7 @@ description: Configure how strict image CAPTCHA verification is by setting the a
 import { Image } from 'astro:assets';
 import ImageSettings from '~/assets/image-settings.png';
 
-The **Image Accuracy Threshold** controls how many image selections a user must get right for their CAPTCHA solution to be accepted. It applies whenever a user is presented with an image CAPTCHA challenge — either directly (image CAPTCHA mode) or as a fallback from frictionless mode when the bot score is above the safety threshold.
+The **Image Accuracy Threshold** controls how many image selections a user must get right for their CAPTCHA solution to be accepted. It applies whenever a user is presented with an image CAPTCHA challenge — either directly (image CAPTCHA mode) or from frictionless mode when the bot score reaches the image cutoff, or is above the [safety threshold](/en/basics/safety-threshold/) cutoff while puzzles are turned off.
 
 ## How it works
 
@@ -51,13 +51,13 @@ The threshold is configured via a three-position slider in the portal:
 The [Safety Threshold](/en/basics/safety-threshold/) determines *whether* a user sees an image CAPTCHA at all. The Image Accuracy Threshold determines *how accurately* they must solve it. These work together:
 
 1. User arrives and the frictionless system calculates a bot score
-2. If the bot score is below the Safety Threshold, the user passes with an invisible PoW challenge (Image Accuracy Threshold is not involved)
-3. If the bot score is above the Safety Threshold, the user is presented with an image CAPTCHA
-4. The Image Accuracy Threshold then determines how many selections must be correct
+2. If the bot score is at or below the cutoff (1 minus the Safety Threshold, so a higher Safety Threshold challenges more users), the user passes with an invisible PoW challenge (Image Accuracy Threshold is not involved)
+3. If the bot score is above the cutoff, the user is presented with a puzzle. Only a score at the image cutoff (1.0 by default), or a site with puzzles turned off, leads to an image CAPTCHA
+4. When an image CAPTCHA is served, the Image Accuracy Threshold determines how many selections must be correct
 
 ### CAPTCHA type
 
-The Image Accuracy Threshold only applies when image CAPTCHAs are served. If your site is configured to use only Proof of Work CAPTCHAs, this setting has no effect. In frictionless mode, it applies to the image CAPTCHA fallback.
+The Image Accuracy Threshold only applies when image CAPTCHAs are served. If your site is configured to use only Proof of Work CAPTCHAs, this setting has no effect. In frictionless mode, it applies only to users who are served an image CAPTCHA.
 
 ## Configuration
 

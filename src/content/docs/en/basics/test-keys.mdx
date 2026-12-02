@@ -2,6 +2,7 @@
 title: Test site keys
 description: Reserved always-pass and always-fail site keys for automated tests and CI pipelines, and how they interact with your billable usage.
 ---
+import GetSiteKey from '~/components/GetSiteKey.astro';
 
 Prosopo reserves two well-known site keys that always produce the same outcome. Use them in end-to-end tests, CI
 pipelines and local development when you need the widget to behave deterministically instead of running a real
@@ -18,10 +19,12 @@ reach production unnoticed.
 | Purpose | Site key | Result |
 | --- | --- | --- |
 | Always pass | `5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh` | The widget always succeeds and emits a `procaptcha-response` token. |
-| Always fail | `5ETtechmZkn3CUVeJX7Z511oiuiu742aHLm91D5ZZw4fqoAG` | The widget always fails. No token is emitted and your `onError` / failure handler runs. |
+| Always fail | `5ETtechmZkn3CUVeJX7Z511oiuiu742aHLm91D5ZZw4fqoAG` | The widget always fails. No token is emitted and your `failed-callback` (`onFailed`) handler runs. |
 
 Both keys are constant across all Prosopo environments (production, staging and development), so the same value works
 everywhere without environment-specific configuration.
+
+<GetSiteKey placement="production" />
 
 ## Using a test key
 
@@ -67,7 +70,7 @@ Two details to be aware of:
 
 - **The `secret` is ignored.** A reserved key has no secret of its own, so the usual check that your secret matches the
   site key in the token is skipped. Send your existing secret, or none at all — the result is the same.
-- **No `score` is returned**, even on a Premium plan. Nothing scored the request, so there is no score to report. Do not
+- **No `score` is returned**, even on the Professional or Enterprise Tier. Nothing scored the request, so there is no score to report. Do not
   write test assertions that expect one.
 
 The always-fail key never produces a token, so there is nothing to verify with it. Use it to test your front end's
