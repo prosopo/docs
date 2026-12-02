@@ -13,4 +13,10 @@ export default {
 	'siteKeyCta.sidebar.body': '10,000 verifications a month free, no card needed.',
 	'siteKeyCta.button': 'Get your site key',
 	'siteKeyCta.productionButton': 'Create your real keys',
+	'assessmentCta.inline.title': 'Not sure what is reaching your site?',
+	'assessmentCta.inline.body':
+		'Book a free site assessment. An engineer reviews the bots hitting your site and APIs, and shows where Protect would stop them.',
+	'assessmentCta.sidebar.title': 'Free site assessment',
+	'assessmentCta.sidebar.body': 'An engineer reviews the bots hitting your site and APIs.',
+	'assessmentCta.button': 'Book a free assessment',
 };

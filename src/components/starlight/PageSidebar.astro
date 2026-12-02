@@ -2,8 +2,9 @@
 import MobileTableOfContents from 'virtual:starlight/components/MobileTableOfContents';
 import TableOfContents from 'virtual:starlight/components/TableOfContents';
 import type { Props } from '@astrojs/starlight/props';
+import BookAssessment from '~/components/BookAssessment.astro';
 import GetSiteKey from '~/components/GetSiteKey.astro';
-import { showsSiteKeyCta } from '~/util/signup';
+import { showsAssessmentCta, showsSiteKeyCta } from '~/util/signup';
 ---
 
 {
@@ -19,6 +20,11 @@ import { showsSiteKeyCta } from '~/util/signup';
 				{showsSiteKeyCta(Astro.url.pathname) && (
 					<div class="sl-container">
 						<GetSiteKey placement="sidebar" />
+					</div>
+				)}
+				{showsAssessmentCta(Astro.url.pathname) && (
+					<div class="sl-container">
+						<BookAssessment placement="sidebar" />
 					</div>
 				)}
 			</div>

@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { linkIntent } from './intent';
-import { showsSiteKeyCta, signupEventClasses, signupHref, signupSource } from './signup';
+import {
+	assessmentEventClasses,
+	assessmentHref,
+	showsAssessmentCta,
+	showsSiteKeyCta,
+	signupEventClasses,
+	signupHref,
+	signupSource,
+} from './signup';
 
 describe('showsSiteKeyCta', () => {
 	it('is shown on integration pages in every locale', () => {
@@ -72,6 +80,59 @@ describe('signupEventClasses', () => {
 		assert.equal(
 			signupEventClasses('production'),
 			'plausible-event-name=Docs+Get+Site+Key plausible-event-placement=production'
+		);
+	});
+});
+
+describe('showsAssessmentCta', () => {
+	it('is shown on Protect pages in every locale', () => {
+		for (const path of [
+			'/en/protect-edge/',
+			'/en/protect-edge/cloudflare-worker/',
+			'/fr/protect-mobile/android/',
+			'/en/portal/protect/',
+			'/en/portal/protect-traffic/',
+			'/en/portal/verdicts/',
+			'/en/portal/agents/',
+		]) {
+			assert.equal(showsAssessmentCta(path), true, path);
+		}
+	});
+
+	it('is not shown on CAPTCHA, portal or reference pages', () => {
+		for (const path of [
+			'/en/basics/',
+			'/en/portal/sites/',
+			'/en/advanced/api/',
+			'/en/wordpress-plugin/divi/',
+		]) {
+			assert.equal(showsAssessmentCta(path), false, path);
+		}
+	});
+});
+
+describe('assessmentHref', () => {
+	it('links to the assessment form naming the page and placement', () => {
+		const url = new URL(assessmentHref('/de/protect-edge/lambda-edge/', 'sidebar'));
+		assert.equal(`${url.origin}${url.pathname}`, 'https://prosopo.io/enterprise-form/');
+		assert.equal(url.searchParams.get('cta'), 'docs-sidebar-protect-edge-lambda-edge');
+		assert.deepEqual([...url.searchParams.keys()], ['cta']);
+	});
+
+	it('is tagged as an enterprise contact link', () => {
+		assert.equal(
+			linkIntent(assessmentHref('/en/protect-edge/', 'inline')),
+			linkIntent('https://prosopo.io/enterprise-form/')
+		);
+		assert.notEqual(linkIntent(assessmentHref('/en/protect-edge/', 'inline')), '');
+	});
+});
+
+describe('assessmentEventClasses', () => {
+	it('names its own Plausible event and records the placement', () => {
+		assert.equal(
+			assessmentEventClasses('inline'),
+			'plausible-event-name=Docs+Book+Assessment plausible-event-placement=inline'
 		);
 	});
 });
