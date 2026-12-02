@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { linkIntent } from './intent';
-import { showsSiteKeyCta, signupEventClasses, signupHref, signupSource } from './signup';
+import {
+	assessmentEventClasses,
+	assessmentHref,
+	showsAssessmentCta,
+	showsSiteKeyCta,
+	signupEventClasses,
+	signupHref,
+	signupSource,
+} from './signup';
 
 describe('showsSiteKeyCta', () => {
 	it('is shown on integration pages in every locale', () => {
@@ -10,7 +18,7 @@ describe('showsSiteKeyCta', () => {
 			'/en/basics/client-side-rendering/',
 			'/de/framework-integrations/react-integration/',
 			'/en/wordpress-plugin/contact-form-7/',
-			'/en/basics/demo-keys/',
+			'/en/basics/test-keys/',
 			'/en/integrations/qualtrics/',
 		]) {
 			assert.equal(showsSiteKeyCta(path), true, path);
@@ -55,7 +63,7 @@ describe('signupHref', () => {
 	});
 
 	it('never carries UTM tags, which would replace the visit source', () => {
-		const url = new URL(signupHref('/en/basics/demo-keys/', 'production'));
+		const url = new URL(signupHref('/en/basics/test-keys/', 'production'));
 		assert.deepEqual(
 			[...url.searchParams.keys()].filter((key: string): boolean => key.startsWith('utm_')),
 			[]
@@ -72,6 +80,58 @@ describe('signupEventClasses', () => {
 		assert.equal(
 			signupEventClasses('production'),
 			'plausible-event-name=Docs+Get+Site+Key plausible-event-placement=production'
+		);
+	});
+});
+
+describe('showsAssessmentCta', () => {
+	it('is shown on Protect pages in every locale', () => {
+		for (const path of [
+			'/en/protect-edge/',
+			'/en/protect-edge/cloudflare-worker/',
+			'/fr/protect-mobile/android/',
+			'/en/portal/protect/',
+			'/en/portal/protect-traffic/',
+			'/en/portal/verdicts/',
+			'/en/portal/agents/',
+		]) {
+			assert.equal(showsAssessmentCta(path), true, path);
+		}
+	});
+
+	it('is not shown on CAPTCHA, portal or reference pages', () => {
+		for (const path of [
+			'/en/basics/',
+			'/en/portal/sites/',
+			'/en/advanced/api/',
+			'/en/wordpress-plugin/divi/',
+		]) {
+			assert.equal(showsAssessmentCta(path), false, path);
+		}
+	});
+});
+
+describe('assessmentHref', () => {
+	it('links to the bot vulnerability test naming the page and placement', () => {
+		const url = new URL(assessmentHref('/de/protect-edge/lambda-edge/', 'sidebar'));
+		assert.equal(
+			`${url.origin}${url.pathname}`,
+			'https://prosopo.io/tools/bot-vulnerability-test/'
+		);
+		assert.equal(url.searchParams.get('cta'), 'docs-sidebar-protect-edge-lambda-edge');
+		assert.deepEqual([...url.searchParams.keys()], ['cta']);
+	});
+
+	it('is tagged as a Protect link', () => {
+		assert.match(linkIntent(assessmentHref('/en/protect-edge/', 'inline')), /^protect:1,/);
+	});
+});
+
+describe('assessmentEventClasses', () => {
+	it('names its own Plausible event and records the placement', () => {
+		assert.equal(
+			assessmentEventClasses('inline'),
+			'plausible-event-name=Docs+Bot+Vulnerability+Test plausible-event-placement=inline'
 		);
 	});
 });

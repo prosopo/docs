@@ -68,6 +68,11 @@ const LINK_TARGETS: ReadonlyArray<{ host: string; path: string; intent: IntentTa
 	{ host: 'prosopo.io', path: '/register', intent: { signup: 1 } },
 	{ host: 'prosopo.io', path: '/contact', intent: { 'contact-sales': 1 } },
 	{ host: 'prosopo.io', path: '/enterprise-form', intent: { enterprise: 1, 'contact-sales': 1 } },
+	{
+		host: 'prosopo.io',
+		path: '/tools/bot-vulnerability-test',
+		intent: { protect: 1, 'bot-detection-tech': 0.6, 'security-team': 0.6, considering: 0.5 },
+	},
 	{ host: 'portal.prosopo.io', path: '/', intent: { signup: 0.9, onboarding: 0.8 } },
 	{ host: 'calendly.com', path: '/', intent: { 'contact-sales': 1, 'demo-request': 0.9 } },
 ];

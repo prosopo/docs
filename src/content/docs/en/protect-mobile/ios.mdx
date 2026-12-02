@@ -52,7 +52,7 @@ The SDK attests in the background. Requests made in the first moments after laun
 
 ### URLSession
 
-After `configure`, every request through `URLSession.shared`, or through a session built from `URLSessionConfiguration.default`, is signed automatically. Your networking code doesn't change.
+After `configure`, every request through `URLSession.shared` is signed automatically. Sessions you create yourself, including ones built from `URLSessionConfiguration.default`, need the protocol class added:
 
 If you build your own session configuration, including through a library such as Alamofire, add the protocol class before you create the session:
 

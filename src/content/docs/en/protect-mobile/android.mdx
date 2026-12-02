@@ -37,7 +37,7 @@ val config = ProsopoProtectConfig.Builder(siteKey = "your-site-key")
 val sdk = ProsopoProtect(application, config)
 ```
 
-The SDK starts its work on the first protected request, not at startup.
+Creating the instance starts key registration (and Play Integrity, if enabled) in the background. The Protect session is created on the first protected request.
 
 ### Options
 
@@ -121,7 +121,7 @@ With `gcloudProjectNumber`, the SDK also fetches a Google Play Integrity token, 
 
 ## Portal settings
 
-Under **Android Apps** in your [Protect settings](/en/portal/protect/), add one entry per app that uses this site key, for example a production and a staging build:
+Under **Android apps** on the **Mobile apps** tab of your [Protect settings](/en/portal/protect/), add one entry per app that uses this site key, for example a production and a staging build:
 
 - **Package**: the app's `applicationId`, e.g. `com.example.app`.
 - **Google Cloud project** (optional): the project the app's Play Integrity tokens belong to.
@@ -131,7 +131,8 @@ Under **Android Apps** in your [Protect settings](/en/portal/protect/), add one 
 - **Allow sideloaded builds**: accept app builds Google Play doesn't recognise, such as debug builds installed over adb. On by default.
 - **Allow revoked keyboxes**: accept devices whose attestation keys Google has revoked.
 - **Signing cert SHA-256 digests**: your app's signing certificate digests, comma-separated. Repackaged copies of your app signed with another certificate are refused.
-- **Integrity grace (seconds)**: how long a newly registered device may make requests before it needs a Play Integrity verdict.
+- **Require integrity verdict**: refuse requests that carry only a hardware key attestation and no Play Integrity verdict. On by default. If your app doesn't set `gcloudProjectNumber`, turn this off, or every device is blocked once its integrity grace period ends.
+- **Integrity grace (seconds)**: how long a newly registered device may make requests before it needs a Play Integrity verdict. 900 (15 minutes) by default.
 
 ## Recovery
 

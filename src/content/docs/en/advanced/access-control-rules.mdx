@@ -7,8 +7,8 @@ import AccessControlRules from '~/assets/access-control-rules.png';
 
 Access Control Rules allow you to configure custom CAPTCHA policies for specific users or groups based on their attributes. You can increase or decrease CAPTCHA difficulty, skip the CAPTCHA for traffic you trust, or block access entirely, based on combinations of IP addresses, user IDs, browser fingerprints, and other identifiers.
 
-:::note[Account-Wide Rules]
-Access control rules are applied **account-wide** to all site keys in your account. A rule created for one site will affect CAPTCHA verification for all sites in your account.
+:::note[Which sites a rule applies to]
+By default a rule applies to **all sites** in your account. Use the **Sites** picker when creating a rule to limit it to the sites you choose.
 :::
 
 ## Overview
@@ -43,17 +43,17 @@ Access control rules can match on the following fields:
 
 #### IP address
 
-Match exact IPv4 addresses.
+Match exact IPv4 or IPv6 addresses.
 
-**Format:** `1.1.1.1`
+**Format:** `1.1.1.1` or `2001:db8::1`
 
 **Use case:** Target specific IP addresses for blocking or custom CAPTCHA policies.
 
 #### IP mask (CIDR)
 
-Match ranges of IPv4 addresses using CIDR notation.
+Match ranges of IPv4 or IPv6 addresses using CIDR notation.
 
-**Format:** `1.1.1.0/24`
+**Format:** `1.1.1.0/24` or `2001:db8::/32`
 
 **Example:** `192.168.1.0/24` matches all IPs from 192.168.1.0 to 192.168.1.255
 
@@ -109,7 +109,7 @@ Currently, only the **equals** operator is supported. The condition matches when
 
 ## Policies
 
-When a rule matches, one of the following policies is applied:
+When a rule matches, one of the following policies is applied. The portal labels them **Blocked**, **Limited** and **Allowed**.
 
 ### Block
 
@@ -126,7 +126,7 @@ Override the site's default CAPTCHA settings with a custom configuration:
 Require the user to solve image-based CAPTCHA challenges.
 
 **Configuration:**
-- **Number of rounds**: How many image challenges the user must solve (1-10)
+- **Image captcha rounds**: How many image challenges the user must solve (minimum 1, default 2)
 
 **Use case:** Apply stricter verification to suspicious traffic while allowing legitimate users to proceed.
 
@@ -135,9 +135,16 @@ Require the user to solve image-based CAPTCHA challenges.
 Require the user to complete a computational challenge.
 
 **Configuration:**
-- **Difficulty level**: Computational difficulty (1-10, higher is more difficult)
+- **PoW difficulty**: Computational difficulty, 0 or more in steps of 0.25 (default 3). Each 0.25 step doubles the work. The portal warns that values above 5 take a very long time on mobile and may be unsolvable.
 
 **Use case:** Slow down automated requests without requiring user interaction.
+
+#### Puzzle
+
+Require the user to drag a puzzle piece into place. Offered when your account has puzzle CAPTCHA.
+
+**Configuration:**
+- **Puzzle difficulty**: The default leaves the site's own puzzle settings in force. Higher levels tighten the drop tolerance and add decoys.
 
 ### Allow
 
@@ -150,10 +157,11 @@ use [bypass keys](/en/advanced/bypass-keys/), which are Allow rules managed for 
 
 Things to know before relying on an Allow rule:
 
-- **Verify with the visitor's IP.** An `authenticated` token is tied to the IP address that earned it. When you
-  [verify it](/en/basics/server-side-verification/), you must send that address in the `ip` field, and the token can be
-  verified only once. Without `ip` verification fails with `API.AUTHENTICATED_IP_REQUIRED`; with a different address it
-  fails with `API.AUTHENTICATED_IP_MISMATCH`.
+- **Verify it like any other token.** An `authenticated` token is
+  [verified](/en/basics/server-side-verification/) the same way as other tokens. The `ip` field is optional; if you
+  send it and the site has [IP validation](/en/advanced/ip-validation-rules/) on, it is checked against the address
+  that earned the token, and a mismatch fails with `API.FAILED_IP_VALIDATION`. Each token can be verified only once;
+  a second attempt fails with `API.USER_ALREADY_VERIFIED`.
 - **Frictionless only.** Allow rules are checked when the site's [CAPTCHA type](/en/basics/captcha-types/) is
   Frictionless, the default. A site set directly to image, proof of work or puzzle still shows its challenge.
 - **Block and Restrict win.** If a Block or Restrict rule also matches the request, it applies instead of the Allow
@@ -166,30 +174,32 @@ CAPTCHA.
 
 ## Rule expiry
 
-All rules have an expiration time. When a rule expires, it is no longer evaluated and will not affect incoming requests.
+Rules expire after 1 hour unless you choose otherwise. When a rule expires, it is no longer evaluated and will not affect incoming requests.
 
 **Expiry units:**
 - Minutes
 - Hours
 - Days
+- Never expires — the rule stays in force until it is deleted
 
 **Use case:** Temporarily block an IP address during an active attack, or apply stricter policies during high-risk periods.
 
 ## Configuration via portal
 
-Access control rules can be managed through the [Prosopo Portal](https://portal.prosopo.io) in the Access Control page. The interface provides three tabs:
+Access control rules can be managed through the [Prosopo Portal](https://portal.prosopo.io) on the Access Control page, under **Procaptcha**:
 
-### Editor tab
+### Add rules
 
-Create custom rules by:
-1. Adding one or more conditions (field, operator, value)
-2. Configuring the policy (block, custom CAPTCHA or allow)
-3. Setting the expiration time
-4. Adding an optional description
+Choose **Add rules**, then **Create rule**, and:
+1. Add one or more conditions (field, operator, value)
+2. Configure the policy (Blocked, Limited or Allowed)
+3. Choose the sites the rule applies to (all sites by default)
+4. Set the expiration time
+5. Add an optional description
 
-### Display tab
+### Rules
 
-View all active and expired rules for your site. Rules can be deleted individually.
+View all active and expired rules. Rules can be deleted individually.
 
 ## Examples
 
@@ -224,7 +234,7 @@ View all active and expired rules for your site. Rules can be deleted individual
 **Conditions:**
 - Country Code equals `CN`
 
-**Policy:** Proof of Work, difficulty 7
+**Policy:** Proof of Work, difficulty 4
 
 **Expiry:** 30 days
 
@@ -259,17 +269,18 @@ This rule only matches requests that satisfy both the country AND IP mask condit
 
 **Description:** Skip the CAPTCHA for staff on the office network
 
-Your server must pass the visitor's `ip` when verifying the token these visitors receive.
+Your server verifies the token these visitors receive like any other token.
 
 ## Rule creation workflow
 
-1. **Navigate** to Access Control page in the portal
-2. **Switch** to the Editor tab
+1. **Navigate** to the Access Control page in the portal
+2. **Choose** **Procaptcha**, then **Add rules**, then **Create rule**
 3. **Add conditions** by selecting field, operator, and entering value
-4. **Configure policy** - choose between block, custom CAPTCHA type or allow
-5. **Set expiry** - choose duration and unit
-6. **Add description** (optional) - explain the rule's purpose
-7. **Submit** the rule
+4. **Configure policy** - choose Blocked, Limited (custom CAPTCHA) or Allowed
+5. **Choose sites** - leave as all sites, or pick the sites the rule applies to
+6. **Set expiry** - choose duration and unit, or Never expires
+7. **Add description** (optional) - explain the rule's purpose
+8. **Submit** the rule
 
 The rule becomes active immediately and begins evaluating incoming requests.
 
@@ -277,7 +288,7 @@ The rule becomes active immediately and begins evaluating incoming requests.
 
 ### Viewing rules
 
-The Display tab shows all rules with:
+The **Rules** view shows all rules with:
 - Description
 - Conditions (field, operator, value)
 - Policy details
@@ -286,11 +297,11 @@ The Display tab shows all rules with:
 
 ### Deleting rules
 
-Rules can be deleted at any time by clicking the "Delete" button on the Display tab. Deletion is immediate and cannot be undone.
+Rules can be deleted at any time by clicking the "Delete" button in the **Rules** view. Deletion is immediate and cannot be undone.
 
 ### Expired rules
 
-Expired rules remain visible in the Display tab but are marked as expired. They no longer affect incoming requests. Expired rules can be deleted manually.
+Expired rules remain visible in the **Rules** view but are marked as expired. They no longer affect incoming requests. Expired rules can be deleted manually.
 
 ## Use cases
 
@@ -352,22 +363,22 @@ Restrict traffic from a whole hosting provider or ISP by AS number:
 ```typescript
 // Restrict traffic from a cloud hosting ASN
 ASN equals "14061"
-Policy: Proof of Work, difficulty 5
+Policy: Proof of Work, difficulty 4.5
 ```
 
 ## Considerations
 
-### Account-wide scope
+### Site scope
 
-Access control rules apply to **all site keys** in your account. When creating a rule, consider:
+A rule applies to **all sites** in your account unless you pick specific sites with the **Sites** picker. For a rule left on all sites, consider:
 - The rule will affect CAPTCHA verification for all your sites
 - Blocking an IP address will block it across all sites
 - Custom CAPTCHA policies will apply to all sites
-- Use appropriate conditions to avoid unintended impacts across multiple sites
+- Limit the rule to the sites it is meant for to avoid unintended impacts
 
 ### Rule limits
 
-Each site can have multiple active rules. However, a large number of rules may impact performance. Consider consolidating rules where possible using IP masks instead of individual IP addresses.
+A rule counts once for every site it applies to, so a rule on all sites counts once per site toward your plan's limit. A large number of rules may also impact performance. Consider consolidating rules where possible using IP masks instead of individual IP addresses.
 
 ### AND logic
 
@@ -386,8 +397,9 @@ Test rules with specific conditions before deploying broadly. Create a rule with
 Set appropriate expiry times based on your use case:
 - **Minutes/Hours:** Active incidents, temporary blocks
 - **Days:** Known malicious sources, ongoing threats
+- **Never expires:** Standing policy you will remove by hand
 - **Review regularly:** Check and remove expired rules to keep the rules list clean
 
 ## Availability
 
-Access Control Rules are available to customers with the Access Rules feature flag enabled. Contact support to enable this feature for your account.
+Access Control Rules come with paid plans: up to 25 rules on Professional and unlimited on Enterprise. They are not available on the Free tier.

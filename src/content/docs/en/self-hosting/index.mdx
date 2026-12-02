@@ -48,7 +48,7 @@ home running Docker will do, and you don't need a domain.
   provider's native code ships inside the image.
 
 You don't need to write a reverse-proxy config. The repository ships the one we run in production at
-[`docker/provider.Caddyfile`](https://github.com/prosopo/captcha/blob/main/docker/provider.Caddyfile), and it is driven
+[`docker/provider/provider.Caddyfile`](https://github.com/prosopo/captcha/blob/main/docker/provider/provider.Caddyfile), and it is driven
 entirely by environment variables — the compose file below wires it up.
 
 ## 1. Clone and generate your environment file
@@ -111,7 +111,7 @@ A healthy provider replies `{"ok":true,"host":"captcha.example.com"}`.
 Four containers — Mongo for storage, Redis for sessions and access rules, the provider, and Caddy terminating TLS in
 front of it. Redis must be `redis-stack` rather than stock Redis: the provider stores access rules in a RediSearch
 index. Caddy is `prosopo/caddy` rather than upstream Caddy, because
-[`docker/provider.Caddyfile`](https://github.com/prosopo/captcha/blob/main/docker/provider.Caddyfile) — the config we
+[`docker/provider/provider.Caddyfile`](https://github.com/prosopo/captcha/blob/main/docker/provider/provider.Caddyfile) — the config we
 run in production — needs four plugins compiled in (`caddy-l4`, `chaddy`, `caddy-ratelimit`, `caddy-requestid`).
 
 The provider and Caddy images are published for `linux/amd64` only. The compose file asks for that platform, so on an
@@ -120,7 +120,7 @@ it with `docker run --privileged --rm tonistiigi/binfmt --install amd64`. Emulat
 
 `PROSOPO_PROVIDER_IMAGE_VERSION` in your `.env` is set to the release your checkout documents, so the image and these
 instructions stay in step. When you pull a newer checkout, change it to match. Caddy's version is pinned in the compose
-file, so a newer checkout brings the Caddy its `docker/provider.Caddyfile` needs; set `CADDY_IMAGE_VERSION` in `.env`
+file, so a newer checkout brings the Caddy its `docker/provider/provider.Caddyfile` needs; set `CADDY_IMAGE_VERSION` in `.env`
 only to override it.
 
 Two lines in the startup log are expected on a fresh node:
@@ -187,8 +187,10 @@ The bundle is split into chunks that it imports, so `type="module"` is required 
 <div class="procaptcha" data-sitekey="5Fpd..."></div>
 ```
 
-A widget built this way never contacts Prosopo: it skips the hosted provider list and the `/healthz` discovery call
-and goes straight to the providers you named.
+A widget built this way skips the hosted provider list and the `/healthz` discovery call and goes straight to the
+providers you named. The one request it still makes to Prosopo is a usage beacon to `beacon.prosopo.io`, sent on about
+one render in a thousand with the page's hostname, the site key and the bundle version, so we can tell you about new
+releases and critical fixes. To turn it off, set `PROSOPO_USAGE_BEACON=false` before you build the widget.
 
 The CAPTCHA type is decided by the provider from the site key record, not by the page. A `data-captcha-type` attribute
 on the element is ignored.
@@ -222,7 +224,7 @@ its URL.
 <aside>
 This needs provider 3.11.16 or newer, and `PROSOPO_SITEVERIFY_ENABLED=1`, which the self-hosted compose file sets for
 you. A provider started without it answers 404. Calls are limited to 15,000 a minute per caller IP, or per site key
-when the request carries a `Prosopo-Site-Key` header. Change that with `PROSOPO_SITE_VERIFY_LIMIT` and
+when the body's `secret` belongs to the token's site key. Change that with `PROSOPO_SITE_VERIFY_LIMIT` and
 `PROSOPO_SITE_VERIFY_WINDOW` (milliseconds).
 </aside>
 
@@ -398,8 +400,8 @@ docker compose exec provider /nodejs/bin/node /usr/src/app/provider.cli.bundle.j
 ```
 
 The restart is not optional. The provider resolves its default dataset once at startup, so a dataset uploaded into a
-running provider is stored but not served, and image challenges keep failing with `No dataset available` until the
-process restarts.
+running provider is stored but not served, and image challenges keep failing with `BadRequest (INVALID_REQUEST:PROV-10)` until
+the process restarts.
 
 ## Image asset signing
 

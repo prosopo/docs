@@ -38,12 +38,6 @@
     }
   },
   {
-    "prefix": "/basics/demo-keys",
-    "intent": {
-      "evaluating": 1
-    }
-  },
-  {
     "prefix": "/basics/test-keys",
     "intent": {
       "evaluating": 0.8
