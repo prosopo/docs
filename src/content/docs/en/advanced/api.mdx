@@ -319,6 +319,9 @@ Create API Key dialog the Protect permissions are grouped, and each group can be
 | `POST /protect/access-rules` | `getProtectAccessRules` | `{ siteKey? }` | List edge access rules |
 | `POST /protect/access-rules/create` | `createProtectAccessRule` | `{ rules: [{ type, value, verdict }] }` | Add edge access rules |
 | `POST /protect/access-rules/delete` | `deleteProtectAccessRule` | `{ conditions: [{ type, value }] }` | Remove edge access rules |
+| `POST /protect/partner-keys` | `getProtectPartnerKeys` | `{ siteKey? }` | List [partner API keys](/en/advanced/api-keys/#partner-api-keys), without the keys themselves |
+| `POST /protect/partner-keys/create` | `createProtectPartnerKey` | `{ name, paths, rateLimit, rateWindowSecs, allowedNetworks?, siteKey? }` | Issue a partner API key. The response holds the key, once. |
+| `POST /protect/partner-keys/revoke` | `revokeProtectPartnerKey` | `{ id, siteKey? }` | Revoke a partner API key |
 
 - Omit `siteKey` and the endpoint uses your account's active instance; with no matching instance the response
   is `404` with `{ "error": "No active protect instance found" }`.
