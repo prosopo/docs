@@ -20,17 +20,17 @@ EU-only and US-only endpoints are also available if you prefer your data to be p
 
 The endpoint expects a POST request with the `procaptcha-response` token. You must also pass your **secret key**, which you can obtain by [logging in to our customer portal](https://portal.prosopo.io).
 
-A simple test will look like this, where the contents in data is the `procaptcha-response` token, after being
-parsed:
+A simple test will look like this, where `token` is the value of the `procaptcha-response` field (the token string
+itself, not JSON):
 
 ```javascript
 // pseudocode
-// get the contents of the procaptcha-response token
-data = req.body['procaptcha-response']
+// get the procaptcha-response token
+token = req.body['procaptcha-response']
 
 // send a POST application/json request to the API endpoint
 response = POST('https://api.prosopo.io/siteverify', {
-    token: data.token,
+    token: token,
     secret: 'your_secret_key',
 })
 ```
@@ -122,8 +122,8 @@ Both halves are required for the check to happen. If you send `clientSessionId` 
 one, every verification will fail; if you rendered with one but omit it here, no check is performed and the token
 verifies as normal.
 
-> Note: the field is `clientSessionId`, not `sessionId`. Verification *responses* may contain a `sessionId` field, which
-> is Prosopo's own frictionless session and is unrelated to yours.
+> Note: the field is `clientSessionId`, not `sessionId`. Verification responses only ever contain `status`,
+> `verified`, and, where they apply, `score`, `reason` and `timedOut`.
 
 ## Verification code examples
 
@@ -234,8 +234,8 @@ The `@prosopo/server` package is available on NPM and can be installed using:
 npm install @prosopo/server
 ```
 
-To verify a user's response using JavaScript / TypeScript, simpy import the `verify` function from `@prosopo/server` and pass it
-the `procaptcha-response` POST data. Types can be imported from `@prosopo/types`.
+To verify a user's response using JavaScript / TypeScript, simply create a `ProsopoServer` from `@prosopo/server` and pass
+the `procaptcha-response` POST data to its `isVerified` method. Types can be imported from `@prosopo/types`.
 
 ```typescript
 import {ProsopoServer, getServerConfig} from '@prosopo/server'
@@ -277,7 +277,7 @@ There is an example TypeScript server [NodeJS Server Side Example](/en/demos/cli
 
 ## Error responses
 
-All `/siteverify` responses use a uniform JSON envelope. For programmatic handling, branch on `error.key` (a stable,
+All `/siteverify` responses use a uniform JSON envelope. For programmatic handling, branch on `error.code` (a stable,
 machine-readable identifier) rather than `error.message` (human-readable, and not guaranteed to stay word-for-word
 stable between releases).
 
@@ -294,7 +294,7 @@ A successful response:
 ```
 
 `status` is always the string `"ok"` on a `200`. `score` appears on Professional and Enterprise Tier accounts when a
-score was computed. On a `verified: false` response, Professional and Enterprise Tier accounts may additionally receive
+score was computed, and on every timed-out response (see [Verification timeout](#verification-timeout)). On a `verified: false` response, Professional and Enterprise Tier accounts may additionally receive
 a `reason` field naming why the token was rejected; see [Failure reasons](#failure-reasons). Free Tier responses carry
 neither field.
 
@@ -303,15 +303,34 @@ An error response:
 ```json
 {
     "error": {
-        "code": 400,
-        "key": "API.INVALID_SITE_KEY",
-        "message": "Invalid site key"
+        "code": "INVALID_REQUEST",
+        "errorId": "INVALID_REQUEST:AWS-35",
+        "status": 400,
+        "message": "Invalid request",
+        "data": {
+            "issueCount": 1,
+            "issues": [
+                {
+                    "code": "invalid_type",
+                    "expected": "string",
+                    "received": "undefined",
+                    "path": ["token"],
+                    "message": "Required"
+                }
+            ]
+        }
     }
 }
 ```
 
-`error.code` always matches the HTTP status. For `API.INVALID_BODY`, `message` is an array of field-level validation
-issues rather than a single string.
+- `error.code` is a stable string identifying the kind of error.
+- `error.errorId` is `<code>:<site>`, where the site identifies the exact place the error was raised. Quote it when you
+  contact support.
+- `error.status` always matches the HTTP status.
+- `error.data` is only present on some errors. When the request body fails validation, `error.data.issues` lists the
+  individual problems (up to 10) and `error.data.issueCount` gives the total.
+
+Unexpected server-side failures carry no message: `code` is `BACKEND_ERROR` and `errorId` is `BACKEND_ERROR:<site>`.
 
 ### HTTP 200: success and soft failures
 
@@ -326,10 +345,23 @@ A `200` response does **not** mean the user passed the challenge. Always inspect
 | Token already verified | `{ "status": "ok", "verified": false }` | Tokens are single use. A second `/siteverify` call with the same token always fails; the usual cause is a double form submission. Paid tiers see `reason: "API.USER_ALREADY_VERIFIED"`. |
 | Session id mismatch | `{ "status": "ok", "verified": false }` | You sent `clientSessionId` and the token was not earned in that session. Treat as a failed challenge; paid tiers see `reason: "API.CLIENT_SESSION_MISMATCH"`. See [Session ID](#session-id). |
 | Reserved test site key | `{ "status": "ok", "verified": true }` or `false` | A [reserved test site key](/en/basics/test-keys/) short-circuits verification and returns its forced verdict before the `secret` is even read. |
-| Provider verification timed out | `{ "status": "ok", "verified": true }` | Fail-open: if the verification provider does not answer within 5 seconds, the request is allowed through so legitimate users are not blocked during an incident. |
+| Provider verification timed out | `{ "status": "ok", "verified": true, "score": 0.5, "timedOut": true }` | The verification provider did not answer in time. The verdict follows your site's timeout setting; see [Verification timeout](#verification-timeout). |
 
-The fail-open case is indistinguishable from a normal pass on the Free Tier. On paid tiers, a `verified: true` response
-with no `score` where you normally receive one is the hint.
+### Verification timeout
+
+If the verification provider does not answer within your site's time limit, `/siteverify` does not wait any longer. It
+answers with `timedOut: true`, and the verdict depends on the **Siteverify timeout** setting for the site in the
+[customer portal](https://portal.prosopo.io):
+
+| **If Prosopo does not answer in time** | Response |
+| --- | --- |
+| **Let the user through** (default) | `{ "status": "ok", "verified": true, "score": 0.5, "timedOut": true }` |
+| **Reject the user** | `{ "status": "ok", "verified": false, "score": 0, "timedOut": true }` |
+
+The time limit is set by **Wait for (seconds)** on the same card. It defaults to 5 seconds and can be set from 2 to 8
+seconds.
+
+Check `timedOut` to tell a timed-out response from a real verdict.
 
 ### Failure reasons
 
@@ -390,49 +422,29 @@ fall back to "challenge failed" for anything else, so a new value never breaks y
 These indicate a problem with the request itself. Retrying an unchanged request will not succeed, with the single
 exception of `429`.
 
-| HTTP | `error.key` | Trigger | What to fix |
+| HTTP | `error.code` | Trigger | What to fix |
 | --- | --- | --- | --- |
-| 400 | `API.MISSING_BODY` | The request has no body and no query parameters. | Send a POST with a JSON body containing at least `secret` and `token`. |
-| 400 | `API.PARSE_ERROR` | The body could not be parsed at all (invalid JSON, or a malformed form body). | Send valid JSON with the `application/json` Content-Type. |
-| 400 | `API.INVALID_BODY` | The body parsed but failed validation: a required field is missing or has the wrong type. `error.message` lists the individual issues. | Check field names and types: `token` (string), `secret` (string), and the optional `ip`, `email`, `clientSessionId`. |
-| 400 | `GENERAL.MISSING_SECRET_KEY` | The `secret` is missing, or is not in a recognisable secret key format. | Copy the secret key exactly from the [customer portal](https://portal.prosopo.io). |
-| 400 | `API.INVALID_SITE_KEY` | The `secret` is a well-formed key but does not correspond to the site key inside the `token`. | Confirm the secret belongs to the same site as the widget that produced the token. The common cause is a secret copied from a different site. The check is skipped for [reserved test site keys](/en/basics/test-keys/), which have no secret. |
-| 400 | *(forwarded)* | The verification provider rejected the token with a 400 of its own; its `error.key` is passed through. | See [Forwarded provider errors](#forwarded-provider-errors). |
-| 429 | `API.BAD_REQUEST` | The provider rate-limited verify calls for your site key. The generic key is expected here; the HTTP status is the signal. | Back off and retry. |
+| 400 | `INVALID_REQUEST` | The request has no body, the body could not be parsed, a required field is missing or has the wrong type, or the `secret` is missing. `error.data.issues` lists field-level problems where there are any. | Send a POST with a JSON body and the `application/json` Content-Type. Check field names and types: `token` (string), `secret` (string), and the optional `ip`, `email`, `clientSessionId`. |
+| 400 | `SITE_KEY_INVALID` | The `secret` does not correspond to the site key inside the `token`. | Confirm the secret belongs to the same site as the widget that produced the token. The common cause is a secret copied from a different site. The check is skipped for [reserved test site keys](/en/basics/test-keys/), which have no secret. |
+| 400 | `SITE_KEY_NOT_REGISTERED` | The site key inside the token is well-formed but not registered. | Re-check the site key in the [customer portal](https://portal.prosopo.io). |
+| 429 | `RATE_LIMITED` | Too many verify calls for your site key. | Back off and retry. |
 
-An uncaught exception inside `/siteverify` that is not one of the cases above defaults to a `400` with
-`key: "API.UNKNOWN"`.
+Other errors raised by the verification provider are passed through with their own `error.code` and HTTP status.
 
-### HTTP 5xx: server and upstream errors
+### HTTP 5xx: server errors
 
-These indicate a transient or upstream problem. Retrying with backoff is appropriate.
-
-| HTTP | `error.key` | Trigger |
+| HTTP | `error.code` | Trigger |
 | --- | --- | --- |
-| 500 | `API.BAD_REQUEST` | The verification provider could not be reached, or failed internally while verifying. Despite the key's name, this is a server-side failure, not a problem with your request. |
-| *(forwarded)* | varies | Any other provider error is passed through with its original HTTP status and `error.key`. |
-
-### Forwarded provider errors
-
-When the verification provider itself rejects the request, `/siteverify` forwards the provider's HTTP status and
-`error.key`. The keys you may see:
-
-| `error.key` | HTTP | Meaning |
-| --- | --- | --- |
-| `API.SITE_KEY_NOT_REGISTERED` | 400 | The site key inside the token is well-formed but not registered with the provider. Re-check the site key in the [customer portal](https://portal.prosopo.io). |
-| `CAPTCHA.PARSE_ERROR` | 400 | The verify request the provider received was malformed. Not expected when calling `/siteverify`; it can occur when integrating against a provider's verify endpoints directly. |
-| `API.BAD_REQUEST` | 500 | The provider hit an unexpected error while verifying (an invalid token payload, a failed signature check, or a provider-side fault). |
-| `API.UNKNOWN_ERROR` | varies | The provider returned an error block without a recognised key. Inspect `error.message` and contact support if it persists. |
+| 5xx | `BACKEND_ERROR` | An unexpected failure while handling the request. This includes a `secret` that is not in a recognisable secret key format, which will not succeed on retry; otherwise, retrying with backoff is appropriate. |
 
 ### Recommended client handling
 
 1. **Check `verified` first.** A `200` with `verified: false` is the normal "challenge failed" path, not an exception.
 2. **Retry only on `429` and `5xx`.** Other `4xx` responses indicate a configuration or integration error and will not
    succeed on retry.
-3. **Log `error.key`, not `error.message`.** Keys are stable identifiers; message wording can change (and is an array
-   for `API.INVALID_BODY`).
+3. **Log `error.code` and `error.errorId`, not `error.message`.** They are stable identifiers; message wording can
+   change.
 4. **Verify each token once, promptly.** Tokens are single use and time-limited, so verify as soon as the form arrives
    and never re-verify on retry logic of your own.
-5. **Watch for the fail-open pattern.** On paid tiers, a sustained run of `verified: true` responses that are missing
-   the usual `score` field suggests provider verification is timing out and failing open. Treat it as an incident
-   signal rather than a run of successful verifications.
+5. **Check `timedOut`.** A response with `timedOut: true` is not a real verdict; it follows your site's timeout
+   setting. A sustained run of them is an incident signal rather than a run of normal verifications.

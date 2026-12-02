@@ -18,7 +18,7 @@ describe('showsSiteKeyCta', () => {
 			'/en/basics/client-side-rendering/',
 			'/de/framework-integrations/react-integration/',
 			'/en/wordpress-plugin/contact-form-7/',
-			'/en/basics/demo-keys/',
+			'/en/basics/test-keys/',
 			'/en/integrations/qualtrics/',
 		]) {
 			assert.equal(showsSiteKeyCta(path), true, path);
@@ -63,7 +63,7 @@ describe('signupHref', () => {
 	});
 
 	it('never carries UTM tags, which would replace the visit source', () => {
-		const url = new URL(signupHref('/en/basics/demo-keys/', 'production'));
+		const url = new URL(signupHref('/en/basics/test-keys/', 'production'));
 		assert.deepEqual(
 			[...url.searchParams.keys()].filter((key: string): boolean => key.startsWith('utm_')),
 			[]

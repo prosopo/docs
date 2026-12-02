@@ -20,17 +20,20 @@ Invisible CAPTCHA works by:
 
 ## Making a widget invisible
 
-`data-size="invisible"` is what makes the widget invisible. Put it on the element that submits the form:
+With implicit rendering, a `.procaptcha` element is invisible if it is a `<button>`. Use the button that submits the
+form:
 
 ```html
 <button
     class="procaptcha"
     data-sitekey="your_site_key"
-    data-size="invisible"
     data-callback="onCaptchaSuccess">
     Submit
 </button>
 ```
+
+Any other `.procaptcha` element, such as a `<div>`, renders a visible widget. With explicit rendering, pass
+`size: 'invisible'` to `render()` (see [Explicit rendering](#explicit-rendering)).
 
 <GetSiteKey />
 
@@ -43,7 +46,7 @@ shown a puzzle or an image challenge at the point of submission.
 
 ### Implicit rendering
 
-Add the `procaptcha` class and data attributes directly to your form elements:
+Add the `procaptcha` class and data attributes to the form's submit button:
 
 ```html
 <!DOCTYPE html>
@@ -59,7 +62,6 @@ Add the `procaptcha` class and data attributes directly to your form elements:
             type="button"
             class="procaptcha"
             data-sitekey="your_site_key"
-            data-size="invisible"
             data-callback="handleSubmit"
             data-failed-callback="handleFailure">
             Submit Form
@@ -139,9 +141,11 @@ For more control over the CAPTCHA lifecycle:
 
 ## Configuration options
 
+These data attributes apply to an implicitly rendered `<button class="procaptcha">`. There is no `data-size` attribute;
+the element being a `<button>` is what makes it invisible.
+
 | Attribute | Value | Description |
 |-----------|-------|-------------|
-| `data-size` | `"invisible"` | **Required.** Enables invisible mode |
 | `data-callback` | Function name | Called when CAPTCHA is successfully verified |
 | `data-failed-callback` | Function name | Called when CAPTCHA verification fails |
 | `data-sitekey` | Your site key | **Required.** Your Procaptcha site key |
@@ -208,17 +212,17 @@ if (result.verified) {
     console.log('Verification successful');
 } else {
     // Verification failed
-    console.log('Verification failed:', result.status);
+    console.log('Verification failed:', result.reason);
 }
 ```
 
 ## Troubleshooting
 
 ### CAPTCHA not triggering
-- Ensure `data-size="invisible"` is set
+- With implicit rendering, ensure the `.procaptcha` element is a `<button>`; with explicit rendering, ensure you pass
+  `size: 'invisible'` to `render()`
 - Check that your site key is correct and active
 - Verify your domain is registered in the portal
-- Confirm you're on Pro or Enterprise tier
 
 ### Unexpected visible challenges
 This is normal behavior when:
@@ -236,8 +240,9 @@ This is normal behavior when:
 
 To convert existing visible CAPTCHA implementations:
 
-1. Add `data-size="invisible"` to existing configurations
-2. Update UI to remove CAPTCHA container (for implicit rendering)
+1. For implicit rendering, move the `procaptcha` class and data attributes from the container onto the form's submit
+   `<button>`, and remove the container
+2. For explicit rendering, add `size: 'invisible'` to the options you pass to `render()`
 3. Adjust form styling since no visible widget will appear
 4. Test user flows to ensure smooth experience
 5. Update any size-dependent CSS or JavaScript

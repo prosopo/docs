@@ -11,7 +11,7 @@ API keys are not used for CAPTCHA verification. [`/siteverify`](/en/basics/serve
 
 To let a partner's server call **your own** API through Prosopo Protect, use a [partner API key](#partner-api-keys) instead.
 
-API key management is available to accounts with the API feature enabled. It is off by default — contact support to have it turned on.
+API key management is available to accounts with the API feature enabled. It comes with the Enterprise plan; on other plans, contact support to have it turned on.
 
 ## Creating an API key
 
@@ -20,13 +20,13 @@ API key management is available to accounts with the API feature enabled. It is 
 3. Click **Create API Key**
 4. Fill in the required fields:
    - **Name** (required): A descriptive label for the key, e.g. "Production Backend" or "CI/CD Pipeline"
-   - **Expiration Time** (optional): Time in seconds until the key expires. Leave it empty, or enter `0`, for a key that does not expire.
+   - **Expiration Time** (optional): Time in seconds until the key expires. Leave it empty for a key that does not expire.
    - **Permissions** (required): Select which operations this key can perform (see below)
 5. Click **Create API Key**
 
 <Image src={ApiKeyCreate} alt="prosopo portal create API key dialog" style="margin: 20px auto;"/>
 
-The key stays available after creation: it is listed on the API Keys page, hidden until you click to show it, and is also returned by [`/api-keys/get`](/en/advanced/api/#api-keys). Treat that page and that endpoint as secret.
+The key stays available after creation: it is listed on the API Keys page, hidden until you click to show it. Treat that page as secret.
 
 ## Permissions
 
@@ -37,14 +37,14 @@ are split into groups that can be selected at once.
 
 ### Access rules
 
-| Permission | Endpoint |
-|-----------|-------------|
-| `getRules` | List access control rules (`/access-control/get`) |
-| `createRule` | Add an access control rule (`/access-control/create`) |
-| `createRuleGroup` | Add a group of access control rules (`/access-control/group/create`) |
-| `deleteRule` | Delete an access control rule (`/access-control/delete`) |
-| `deleteRuleGroup` | Delete a group of access control rules (`/access-control/group/delete`) |
-| `createReport` | Create a report (`/reports/create`) |
+| Group | Permission | Endpoint |
+|-------|-----------|-------------|
+| Rules | `getRules` | List access control rules (`/access-control/get`) |
+| | `createRule` | Add an access control rule (`/access-control/create`) |
+| | `createRuleGroup` | Add a group of access control rules (`/access-control/group/create`) |
+| | `deleteRule` | Delete an access control rule (`/access-control/delete`) |
+| | `deleteRuleGroup` | Delete a group of access control rules (`/access-control/group/delete`) |
+| Reports | `createReport` | Report a bad actor (`/reports/create`) |
 
 ### Sites
 
@@ -80,6 +80,7 @@ There is no way to edit a key's permissions after creation. To change them, crea
 |-----------|-------------|
 | `getTraffic` | Traffic counts by hour, day or 5 minutes (`/gettrafficdata`) |
 | `getLiveSessions` | Live sessions and the Top IPs report (`/getlivesessions`) |
+| `getBotPressureReport` | The 30-day Bot Pressure Report for a site (`/reports/bot-pressure`) |
 
 ### Search captcha records
 
@@ -112,7 +113,7 @@ There is no way to edit a key's permissions after creation. To change them, crea
 | Edge access rules | `getProtectAccessRules` | List edge access rules (`/protect/access-rules`) |
 | | `createProtectAccessRule` | Add edge access rules (`/protect/access-rules/create`) |
 | | `deleteProtectAccessRule` | Remove edge access rules (`/protect/access-rules/delete`) |
-| | `getProtectPartnerKeys` | List partner API keys, without the keys themselves (`/protect/partner-keys`) |
+| Partner API keys | `getProtectPartnerKeys` | List partner API keys, without the keys themselves (`/protect/partner-keys`) |
 | | `createProtectPartnerKey` | Issue partner API keys (`/protect/partner-keys/create`) |
 | | `revokeProtectPartnerKey` | Revoke partner API keys (`/protect/partner-keys/revoke`) |
 | Client events | `ingestClientEvents` | Send your own events as JSON (`/protect/client-events`) |
@@ -179,7 +180,7 @@ lets someone else call you.
 ### Creating a partner API key
 
 1. Log in to the [Prosopo Portal](https://portal.prosopo.io)
-2. Go to **Access Control** and open the **Protect Rules** tab
+2. Go to **Access control**, choose **Protect**, then **Rules**
 3. In **Partner API keys**, fill in:
    - **Partner name**: who the key is for, e.g. "Acme image search". It is shown against their traffic in
      your Protect verdicts.

@@ -36,7 +36,7 @@ curl -X POST https://api.prosopo.io/sites/get \
 
 A call succeeds only if all of the following hold:
 
-- The **API** feature is enabled on your account. It is off by default — contact support to have it turned on.
+- The **API** feature is enabled on your account. It comes with the Enterprise plan; on other plans, contact support to have it turned on.
 - The feature the endpoint belongs to (Sites, Access Rules, Traffic, …) is enabled on your account.
 - The key carries the permission listed against that endpoint below.
 - The key has not expired, if it was created with an expiry.
@@ -62,19 +62,29 @@ Send `POST` with a JSON body unless the table says otherwise (`application/x-www
 Errors come back as:
 
 ```json
-{ "error": { "code": 403, "message": "Insufficient permissions", "key": "API.INSUFFICIENT_PERMISSIONS" } }
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "errorId": "FORBIDDEN:AWS-18",
+    "status": 403,
+    "message": "Insufficient permissions to perform this action"
+  }
+}
 ```
 
 | Status | When |
 |---|---|
 | `400` | Body missing, unparsable, or failing schema validation |
 | `401` | `Authorization` header missing, malformed, or the key has expired |
-| `403` | Key lacks the permission, the feature is not enabled on the account, the account is disabled, or a write was attempted on an account that still owes a payment method |
+| `402` | A write was attempted on an account that still owes a payment method (`PAYMENT_METHOD_REQUIRED`) |
+| `403` | Key lacks the permission, the feature is not enabled on the account, or the account is disabled |
 | `404` | Account, site key or Protect instance not found |
 | `429` | Too many [Protect data requests](#reading-protect-data); wait for the number of seconds in the `Retry-After` header |
 | `500` | Unhandled server error |
 
-The `key` is stable and never translated, so log that rather than the message. Errors the widget itself
+`code` and `errorId` are stable and never translated, so log those rather than the message. `errorId` also
+points to the exact place the error was raised, so quote it when you contact support. Some errors carry no
+`message`. Errors the widget itself
 shows visitors are listed in the [Error Reference](/en/basics/error-reference/).
 
 ## Sites
@@ -107,8 +117,10 @@ On create:
 - `name` must be alphanumeric with hyphens and underscores, and unique within your account.
 - The site key and secret key are generated for you; you cannot choose them.
 - Domains are normalised before they are stored: lowercased, with `http(s)://`, a leading `www.` and any
-  trailing slash stripped. Subdomain wildcards such as `*.example.com` are accepted; a bare `*` is not.
-- The number of non-localhost domains a site may carry is capped by your plan — one on the free tier.
+  trailing slash stripped. A domain containing `*`, such as `*.example.com` or a bare `*`, is rejected.
+- The number of domains is capped per account by your plan: 3 on Free and 50 on Professional. The cap counts
+  registrable domains, so `example.com`, `www.example.com` and `dev.example.com` count once, and `localhost`
+  and other local-only hosts are free.
 - Delete deactivates the site rather than erasing it, and the last remaining site cannot be deactivated.
 
 New and changed sites are pushed to the CAPTCHA providers asynchronously, so allow a short delay before
@@ -125,7 +137,7 @@ Requires the **Access Rules** feature. The concepts (fields, operators, policies
 | Endpoint | Permission | Body | Returns |
 |---|---|---|---|
 | `POST /access-control/get` | `getRules` | `{ page?, limit?, ruleGroupId?, sortBy?, sortOrder? }` | `{ rules, ruleCount, ruleGroupsAndCounts, page, pages }` |
-| `POST /access-control/create` | `createRule` | `{ rule }` | `{ status: "Added new rule" }` |
+| `POST /access-control/create` | `createRule` | `{ rule, siteKeys? }` | `{ status: "Added new rule" }` |
 | `POST /access-control/group/create` | `createRuleGroup` | `{ rule, conditionSets, ruleGroupId? }` | `{ status: "Added rule group", ruleGroupId, ruleCount }` |
 | `POST /access-control/delete` | `deleteRule` | `{ userScopeHash }` | `{ status: "Deleted rule" }` |
 | `POST /access-control/group/delete` | `deleteRuleGroup` | `{ ruleGroupId }` | `{ status: "Group removal pending. Job ID: …" }` |
@@ -157,14 +169,18 @@ curl -X POST https://api.prosopo.io/access-control/create \
   `restrict` rule may also carry `captchaType`, `solvedImagesCount`, `imageThreshold`, `powDifficulty`,
   `unsolvedImagesCount`, `frictionlessScore` or `deferToVerify`. A `block` rule must not set `captchaType`
   or `solvedImagesCount` — those are rejected, because a block applies to every CAPTCHA type.
-- `conditions` are ANDed. `field` is one of `ip`, `ipMask`, `userId`, `ja4Hash`, `userAgent`, `countryCode`,
-  `asn`, `bypassKeyHash`; `operator` must be `equals` — any other operator is dropped silently.
+- `conditions` are ANDed. `field` names what to match, including `ip`, `ipMask`, `userId`, `ja4Hash`,
+  `userAgent`, `countryCode`, `asn`, `os`, `browser`, `headersHash` and `bypassKeyHash`. `operator` must be
+  `equals`, and is `equals` if you leave it out; any other operator is rejected with `400`.
 - `bypassKeyHash` is the lowercase hex SHA-256 of a [bypass key](/en/advanced/bypass-keys/). Send the hash, never
   the key: a value that is not a 64-character hex string is rejected. Pair it with `type: "allow"` and a
   `clientId` naming the site the key is for.
 - **`expiry` defaults to one hour from creation if you omit it.** Set it explicitly for anything long-lived.
 - `ruleGroupId` is a free-form string; group deletion removes every rule sharing it, asynchronously via a job.
-- Rules apply account-wide, across every site key, and are pushed to the providers asynchronously.
+- A rule applies to every site on the account unless you limit it. On `/access-control/create`, send
+  `siteKeys` (an array of your site keys) to add a copy of the rule for each of those sites, or set `clientId`
+  on the rule to a single site key. A site key you do not own is a `404`. Rules are pushed to the providers
+  asynchronously.
 
 To delete a single rule you need its `userScopeHash`, which is returned by `/access-control/get`. Each rule
 comes back with its `conditions` rebuilt, so a read round-trips into the shape `create` accepts.
@@ -230,16 +246,19 @@ Requires the **Search Captcha Records** feature and the `searchCaptchaRecords` p
 |---|---|---|
 | `POST /audit/searchcaptcharecords` | `{ siteKey?, captchaType?, searchCriteria?, startDate?, endDate?, pagination? }` | `{ records, total, totalIsExact?, limit, hasMore, lastId?, lastTimestamp? }` |
 
-- `captchaType` is `pow`, `image`, `puzzle`, `all` (default) or `blocked` — the last covers requests stopped
-  before a CAPTCHA was chosen, which exist only as sessions.
+- `captchaType` is `pow`, `image`, `puzzle`, `iconOrder`, `audio`, `all` (default), `blocked` or
+  `unattempted`. `blocked` covers requests stopped before a CAPTCHA was chosen, which exist only as sessions.
+  `unattempted` covers sessions that were served a CAPTCHA, or let through without one, and never submitted
+  anything.
 - `startDate` / `endDate` are epoch milliseconds. They default to the last seven days, and are clamped to a
   30-day lookback — an older `startDate` is silently pulled forward rather than rejected.
 - Omit `siteKey` to search every site on the account; naming one you do not own is a `404`.
 - `pagination` is `{ limit, lastId?, lastTimestamp? }`, `limit` 1–100 (default 20). Page forward by feeding
   the `lastId` and `lastTimestamp` from the previous response back in.
-- `searchCriteria` narrows on `ip`, `ja4`, `userAgent`, `userAccount`, `countryCode`, `deviceType`, `vpn`,
-  `webView`, `iFrame`, `status`, `selectionReason`, `resultReason`, `accessRule`, `policyType`,
-  `triggeredDetectors` or a `freeText` substring across the displayable fields.
+- `searchCriteria` narrows on `ip`, `ja4`, `userAgent`, `userAccount`, `sessionId`, `jti` (the Protect
+  session), `domain`, `countryCode`, `deviceType`, `platforms`, `vpn`, `webView`, `iFrame`, `status`,
+  `selectionReason`, `resultReason`, `accessRule`, `policyType`, `triggeredDetectors` or a `freeText` substring
+  across the displayable fields.
 - `total` is capped server-side; when `totalIsExact` is `false` the real total is higher.
 
 ## Team members
@@ -256,17 +275,17 @@ Requires the **Users** feature.
 | `POST /users/delete` | `deleteUser` | `{ email }` | `{ success, deletedUserEmail }` |
 
 `role` and `userType` are `admin` or `viewer`. The account owner cannot be created, changed or removed
-through the API, and the last remaining user cannot be deleted.
+through the API. An API key can delete viewers but not admins, and the last remaining user cannot be deleted.
 
 ## API keys
 
 Rotate credentials on a schedule from CI.
 
-Requires the **API** feature.
+Requires the **API** feature. Listing keys is only possible in the portal: API keys cannot call
+`/api-keys/get`.
 
 | Endpoint | Permission | Body | Returns |
 |---|---|---|---|
-| `POST /api-keys/get` | `getApiKeys` | `{}` | Array of keys, each including its token |
 | `POST /api-keys/create` | `createApiKey` | `{ name, permissions, expiresIn? }` | The created key, including its token |
 | `POST /api-keys/delete` | `deleteApiKey` | `{ apiKeyId }` | `{ success: true }` |
 
@@ -286,6 +305,21 @@ Requires the **API** feature.
 Every feature named must be enabled on the account, and at least one permission must be granted, or the
 call is rejected. Deleting a key invalidates it immediately. See [API Keys](/en/advanced/api-keys/) for the
 full permission list.
+
+## Reports
+
+Tell Prosopo about a bad actor your own systems found, and read the Bot Pressure Report for a site.
+
+| Endpoint | Permission | Body | Returns |
+|---|---|---|---|
+| `POST /reports/create` | `createReport` | `{ ip?, userAccount?, comment?, score? }` | `{ id, kind }` |
+| `POST /reports/bot-pressure` | `getBotPressureReport` | `{ siteKey }` | The site's 30-day Bot Pressure Report |
+
+- `/reports/create` requires the **Access Rules** feature. A report names an `ip`, a `userAccount`, or both.
+  `score` runs from `0` (unsure) to `1` (certain) that this is a bad actor. A body that does not match this
+  shape is still stored, as plain text, and comes back with `kind: "plaintext"` instead of `"structured"`.
+- `/reports/bot-pressure` covers the bot traffic Procaptcha stopped on that site over the last 30 days. Naming
+  a site key you do not own is a `404`.
 
 ## Prosopo Protect
 
@@ -317,16 +351,19 @@ Create API Key dialog the Protect permissions are grouped, and each group can be
 | `POST /protect/traffic-endpoints` | `getProtectTrafficEndpoints` | `{ siteKey?, since?, until?, bucket?, endpoints? }` | Traffic per protected endpoint |
 | `POST /protect/challenge-outcomes` | `getProtectChallengeOutcomes` | `{ siteKey?, since?, until?, bucket?, endpoints? }` | How challenged visitors got on |
 | `POST /protect/access-rules` | `getProtectAccessRules` | `{ siteKey? }` | List edge access rules |
-| `POST /protect/access-rules/create` | `createProtectAccessRule` | `{ rules: [{ type, value, verdict }] }` | Add edge access rules |
+| `POST /protect/access-rules/create` | `createProtectAccessRule` | `{ rules: [{ type, value, verdict, description?, expiresAt? }] }` | Add edge access rules |
 | `POST /protect/access-rules/delete` | `deleteProtectAccessRule` | `{ conditions: [{ type, value }] }` | Remove edge access rules |
 | `POST /protect/partner-keys` | `getProtectPartnerKeys` | `{ siteKey? }` | List [partner API keys](/en/advanced/api-keys/#partner-api-keys), without the keys themselves |
 | `POST /protect/partner-keys/create` | `createProtectPartnerKey` | `{ name, paths, rateLimit, rateWindowSecs, allowedNetworks?, siteKey? }` | Issue a partner API key. The response holds the key, once. |
 | `POST /protect/partner-keys/revoke` | `revokeProtectPartnerKey` | `{ id, siteKey? }` | Revoke a partner API key |
 
-- Omit `siteKey` and the endpoint uses your account's active instance; with no matching instance the response
-  is `404` with `{ "error": "No active protect instance found" }`.
+- Omit `siteKey` and the endpoint uses your account's active instance. With no matching instance the response
+  is `404`, in the usual error shape, with code `PROTECT_INSTANCE_NOT_FOUND`.
 - Edge rule `verdict` is `allow`, `challenge` or `block`, and `type` is one of the fields Protect matches on:
-  `ip`, `ipMask`, `ja4Hash`, `userAgent`, `countryCode` or `asn`.
+  `ip`, `ipMask`, `ja4Hash`, `userAgent`, `countryCode`, `asn` or `attestationKey`. An `attestationKey` value
+  is `<source>:<key>`, where source is `ios_attest`, `android_key_attest` or `android_integrity`.
+- An edge rule may also carry a `description` (up to 500 characters) and an `expiresAt`, in Unix milliseconds,
+  which must be in the future.
 - The read endpoints proxy the verdict-log service and return its payload unchanged.
 
 ### Reading Protect data

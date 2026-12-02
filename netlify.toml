@@ -19,3 +19,9 @@ status = 301
 from = "/:lang/basics/context-awareness/*"
 to = "/en/portal/settings/"
 status = 301
+
+# The demo keys never shipped; the reserved test keys do the same job.
+[[redirects]]
+from = "/:lang/basics/demo-keys/*"
+to = "/en/basics/test-keys/"
+status = 301

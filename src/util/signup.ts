@@ -12,7 +12,6 @@ const SITE_KEY_PAGES: ReadonlyArray<string> = [
 	'/basics/client-side-rendering',
 	'/basics/server-side-verification',
 	'/basics/invisible-captcha',
-	'/basics/demo-keys',
 	'/basics/test-keys',
 	'/framework-integrations',
 	'/wordpress-plugin',

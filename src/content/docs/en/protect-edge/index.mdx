@@ -7,8 +7,8 @@ import BookAssessment from '~/components/BookAssessment.astro';
 
 Prosopo Protect can run at the edge of your CDN so blocked and challenged requests never reach your origin. Two integrations are supported today:
 
-- **[Cloudflare Workers](/protect-edge/cloudflare-worker)**: deploy alongside your Cloudflare zone.
-- **[AWS Lambda@Edge](/protect-edge/lambda-edge)**: deploy in front of a CloudFront distribution.
+- **[Cloudflare Workers](/en/protect-edge/cloudflare-worker)**: deploy alongside your Cloudflare zone.
+- **[AWS Lambda@Edge](/en/protect-edge/lambda-edge)**: deploy in front of a CloudFront distribution.
 
 Both integrations enforce the same policy. They consult the Prosopo Protect API on every incoming request and act on the returned verdict before it reaches your origin.
 
@@ -19,7 +19,7 @@ Both integrations enforce the same policy. They consult the Prosopo Protect API 
 On every request that hits your CDN:
 
 1. **If the request has a `prosopo_session` cookie**, the edge fetches the verdict for the session's token from the Prosopo Protect API. `allow` passes through to your origin. `block` returns a branded interstitial (or JSON error for API calls) with no origin fetch. `challenge` serves a captcha interstitial.
-2. **If the request has no cookie**, the edge asks Protect what to do. Protect evaluates your access-rule set (IP CIDR, ASN, IP category, country, User-Agent, JA4 TLS fingerprint) against the request. Rule matches return `block` or `challenge`. If no rule matches and the path is an HTML page, the edge lets it through so the Protect script can create a session.
+2. **If the request has no cookie**, the edge asks Protect what to do. Protect evaluates your access-rule set (IP CIDR, ASN, IP category, country, User-Agent, JA4 TLS fingerprint) against the request. A block rule returns 403. A challenge rule applies once the browser has a session: HTML pages pass through so the script can load, and JSON paths get a 401 `no-session`. If no rule matches and the path is an HTML page, the edge lets it through so the Protect script can create a session.
 
 The blocked-response HTML and challenge interstitial are branded per site via your Prosopo dashboard: logo, colour palette, typography, and message strings, all sanitised and rendered server-side by the edge.
 
@@ -77,9 +77,9 @@ Without the worker, no request is scored. Without the JS bundle, no user ever ge
 
 Pick your platform:
 
-- **[Cloudflare Worker](/protect-edge/cloudflare-worker)**: install, configure, deploy, verify.
-- **[AWS Lambda@Edge](/protect-edge/lambda-edge)**: same policy, deployed in front of CloudFront.
+- **[Cloudflare Worker](/en/protect-edge/cloudflare-worker)**: install, configure, deploy, verify.
+- **[AWS Lambda@Edge](/en/protect-edge/lambda-edge)**: same policy, deployed in front of CloudFront.
 - **[Mobile apps](/en/protect-mobile/)**: protect native Android and iOS apps calling your API.
-- **[Troubleshooting](/protect-edge/troubleshooting)**: distinguish Prosopo 4xx from your other bot-protection layers, recognise known-benign console warnings, diagnose the common misconfigurations.
+- **[Troubleshooting](/en/protect-edge/troubleshooting)**: distinguish Prosopo 4xx from your other bot-protection layers, recognise known-benign console warnings, diagnose the common misconfigurations.
 
 Before you deploy, your Prosopo site must be registered with the Protect service. Site registration is handled from your [Prosopo dashboard](https://portal.prosopo.io/) or by your Prosopo account manager. You will need the site's SS58 key (e.g. `5HSuC1s…`) and a `CLIENT_JWT` signed by the site's key to authenticate the edge to the Protect API.

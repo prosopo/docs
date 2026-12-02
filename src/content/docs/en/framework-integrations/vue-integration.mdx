@@ -18,33 +18,30 @@ The integration component supports all the [Procaptcha render options](/en/basic
 ```vue
 <script setup lang="ts">
 import { ProcaptchaComponent } from "@prosopo/vue-procaptcha-wrapper";
+
+const siteKey = 'my-site-key';
 </script>
 
 <template>
   <ProcaptchaComponent :siteKey="siteKey" />
 </template>
-
-<script setup lang="ts">
-const siteKey = 'my-site-key';
-</script>
 ```
 
 <GetSiteKey />
 
 ### 2.2) Advanced usage
 
-```vue
-// ...
+Callbacks are passed as props with the same names as the render options, such as `callback`, `failed-callback` and
+`expired-callback`. `htmlAttributes` is applied to the element the widget is rendered into.
 
+```vue
 <script setup lang="ts">
 import { ProcaptchaComponent } from "@prosopo/vue-procaptcha-wrapper";
 
 const siteKey = 'my-site-key';
 
-const callbacks = {
-  onVerified: (token: string) => {
-    console.log("verified", token);
-  },
+const handleVerification = (token: string) => {
+  console.log("verified", token);
 };
 
 const htmlAttributes = {
@@ -58,9 +55,8 @@ const htmlAttributes = {
 <template>
   <ProcaptchaComponent
     :siteKey="siteKey"
-    :callbacks="callbacks"
+    :callback="handleVerification"
     :htmlAttributes="htmlAttributes"
   />
 </template>
-
 ```

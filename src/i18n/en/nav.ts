@@ -23,7 +23,6 @@ export default [
     {text: 'Add the widget to your page', slug: 'basics/client-side-rendering', key: 'basics/client-side-rendering'},
     {text: 'Verify on your server', slug: 'basics/server-side-verification', key: 'basics/server-side-verification'},
     {text: 'Test site keys', slug: 'basics/test-keys', key: 'basics/test-keys'},
-    {text: 'Demo keys', slug: 'basics/demo-keys', key: 'basics/demo-keys'},
     {text: 'Integrations', header: true, type: 'learn', key: 'integrations-group', collapsed: true},
     {text: 'React', slug: 'framework-integrations/react-integration', key: 'framework-integrations/react-integration'},
     {text: 'Angular', slug: 'framework-integrations/angular-integration', key: 'framework-integrations/angular-integration'},

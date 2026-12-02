@@ -97,7 +97,6 @@ Edit `wrangler.toml`:
 name = "prosopo-protect"
 main = "worker.js"
 compatibility_date = "2025-01-15"
-compatibility_flags = ["nodejs_compat"]
 
 [vars]
 PROTECT_URL = "https://protect.<your-domain>"
@@ -173,11 +172,11 @@ curl -sD - -H "Accept: application/json" "$SITE/api/anything" | head
 curl -sD - -H "Accept: text/html" -X POST "$SITE/forms/anything" | head
 ```
 
-Commands 2 and 3 only return 401 for paths your protected-path list actually covers. If they return your normal 200, check that list in the portal before assuming the worker is broken — `wrangler tail` logs `Path /… is not a protected path` when a request skips the check.
+Commands 2 and 3 only return 401 for paths your protected-path list actually covers. If they return your normal 200, check that list in the portal before assuming the worker is broken — `wrangler tail` logs an `edge_out_of_scope` event with the path when a request skips the check.
 
 **If command 1 returns anything other than 200**, you may be hitting your own origin's bot protection, not Prosopo's. Cloudflare Bot Management, AWS WAF, and similar tools reliably block curl regardless of what headers you set, because they fingerprint TLS handshakes rather than just User-Agents. Distinguish:
 
-- If the response has `x-prosopo-*` headers, the 4xx is from Prosopo. Check `x-prosopo-status` and `x-prosopo-decision`. See [Troubleshooting](/protect-edge/troubleshooting).
+- If the response has `x-prosopo-*` headers, the 4xx is from Prosopo. Check `x-prosopo-status` and `x-prosopo-decision`. See [Troubleshooting](/en/protect-edge/troubleshooting).
 - If the response has `server: cloudflare` or `server: awselb` and no `x-prosopo-*` headers, the 4xx is from your origin's own bot protection blocking curl, not from Prosopo. Verify command 1 with a real browser instead.
 
 `X-Prosopo-Request-Id` is echoed on every response Prosopo returns and written to Protect's verdict audit log. Quote it in support tickets and we can grep straight to the exact verdict that fired. The same ID also appears as `Reference: <id>` on the blocked interstitial page so users copying that line give you a direct lookup.
@@ -247,7 +246,7 @@ Open your site in a real browser with DevTools on the Network tab. On first page
 - A subsequent `GET https://protect.<your-domain>/api/protect/t/<jti>` fetching the per-session telemetry runtime.
 - The `prosopo_session` cookie set with `Domain=.<your-domain>` for later requests.
 
-If the init call goes to `https://js.protect.prosopo.io/api/protect/init` and returns 405, the `window.prosopo_config` block is missing from the snippet. See [Troubleshooting](/protect-edge/troubleshooting#http-401-no-session-on-every-user-request).
+If the init call goes to `https://js.protect.prosopo.io/api/protect/init` and returns 405, the `window.prosopo_config` block is missing from the snippet. See [Troubleshooting](/en/protect-edge/troubleshooting#http-401-no-session-on-every-user-request).
 
 ## Portal settings checklist
 
@@ -263,7 +262,7 @@ Before deploying, confirm your Portal instance shows the settings you and your a
 | Enforcement | `onPending: allow`, `onChallenge: captcha`, `onError: allow` | Fail-open on transient errors, so a Protect outage never blocks legitimate users. |
 | Captcha type | `frictionless` | Invisible on first attempt. Custom escalation (image challenge, PoW) can be layered on later. |
 | IP category rules | Typically `abuser: block`, `tor: block`; add `proxy: block` when you don't expect residential-proxy legitimate users | Conservative default. Every category rule can be tuned per site. |
-| Protected paths | `/api/**`, `/forms/**`, plus `**` as an entrypoint | The only thing that decides which paths the worker checks. Refreshed by the worker every 60 s, so changes need no redeploy. A site with no list has every path checked; an empty list checks nothing. |
+| Protected paths | `/api/**`, `/forms/**`, plus `**` as an entrypoint | The only thing that decides which paths the worker checks. Refreshed by the worker every 60 s, so changes need no redeploy. With no list, or an empty one, every path is checked. To skip paths, add `!` exclusion entries. |
 | Interstitial branding | Your logo, colours, copy strings | Rendered by the edge on block/challenge, sanitized server-side, no XSS risk. |
 
 If any of these don't match, contact your account manager before deploying. Settings drift here silently produces `401 no-session` on paths that should return `200`, or blocks IP categories you didn't intend to.
@@ -284,7 +283,7 @@ routes = [
 
 Every request the worker checks costs a Protect API call, and hashed CSS, JS and image assets rarely need one. Which paths are checked comes from the **protected-path list in your [Prosopo dashboard](https://portal.prosopo.io/)**, not from `wrangler.toml`. The worker fetches the list from the Protect API and refreshes it every 60 seconds, so changing it needs no redeploy.
 
-Paths the list does not cover skip the session check and the Protect round-trip entirely and go straight to your origin. `wrangler tail` logs `Path /… is not a protected path` for each one, which is the quickest way to confirm the list is doing what you expect.
+Paths the list does not cover skip the session check and the Protect round-trip entirely and go straight to your origin. `wrangler tail` logs an `edge_out_of_scope` event with the path for each one, which is the quickest way to confirm the list is doing what you expect.
 
 Rule of thumb: exclude anything you'd normally cache aggressively on a CDN. Include everything a session should be established on (HTML pages, form endpoints, XHR and JSON endpoints). A site with no list yet has every path checked.
 
@@ -325,4 +324,4 @@ wrangler tail --format=pretty
 
 ## Troubleshooting
 
-Common failure modes with their causes are on the dedicated [Troubleshooting page](/protect-edge/troubleshooting).
+Common failure modes with their causes are on the dedicated [Troubleshooting page](/en/protect-edge/troubleshooting).

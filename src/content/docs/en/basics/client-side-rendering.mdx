@@ -39,8 +39,8 @@ site key.
 <GetSiteKey />
 
 Typically, you'll want to include the empty `.procaptcha` container inside an HTML form. When a captcha is successfully
-solved, a hidden JSON payload will automatically be added to your form that you can then POST to your server for
-verification. You can retrieve it server side with POST parameter `procaptcha-response`.
+solved, a hidden field holding the token will automatically be added to your form that you can then POST to your server
+for verification. You can retrieve it server side with POST parameter `procaptcha-response`.
 
 Here's a full example where Procaptcha is being used to protect a signup form from automated abuse. When the form is
 submitted, the `procaptcha-response` token will be included with the email and password POST data after the captcha
@@ -136,7 +136,7 @@ following fields:
 | expired-callback     | string or function | The name of the window function, or a function, that will be called when the CAPTCHA solution expires.                                                               | ✗        |
 | failed-callback      | string or function | The name of the window function, or a function, that will be called when the CAPTCHA challenge fails.                                                                | ✗        |
 | reset-callback       | string or function | The name of the window function, or a function, that will be called when the CAPTCHA is reset.                                                                       | ✗        |
-| language             | string             | The language of the CAPTCHA widget. The default is `en`. All languages can be found [here](https://github.com/prosopo/captcha/tree/main/packages/locale/src/locales). | ✗        |
+| language             | string             | The language of the CAPTCHA widget. The default is the browser's language, falling back to `en`. All languages can be found [here](https://github.com/prosopo/captcha/tree/main/packages/locale/src/locales). | ✗        |
 | sessionId            | string             | Your own session identifier for this user. Pass the same value to your server-side verification call and the token will only verify if it was earned in that session. See [Session correlation](#session-correlation). | ✗        |
 | placement            | string             | Where a challenge opens. The default is `popup`, centred over the page. Set `float` to anchor the challenge to the widget and leave the page usable behind it. See [Choosing where the challenge opens](#choosing-where-the-challenge-opens). | ✗        |
 | bind                 | string             | A CSS selector for a button on your page that triggers this widget's challenge, so the widget can sit in one place and be driven by your form's own submit button. See [Binding a button to the widget](#binding-a-button-to-the-widget). | ✗        |
@@ -189,7 +189,8 @@ A few things worth knowing:
 
 - **It is opt-in.** Leave it out and nothing changes; no correlation is performed.
 - **It only works if you supply it in both places.** Rendering with a session id but omitting it at verification means
-  no check is made, and vice versa.
+  no check is made. Sending a session id at verification when the widget was rendered without one makes every
+  verification fail.
 - **The value must be one the user cannot choose.** The protection comes from your server knowing which session it
   issued. An id read back from a request the client controls proves nothing.
 - **Use a value that survives the solve.** If your session identifier rotates between the widget rendering and the form

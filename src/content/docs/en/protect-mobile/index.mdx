@@ -28,7 +28,7 @@ A script calling your API directly has no registered key, so it gets the same `4
 
 - Your site must be set up on Protect, with your API paths behind the [Cloudflare Worker](/en/protect-edge/cloudflare-worker/) or [AWS Lambda@Edge](/en/protect-edge/lambda-edge/). The SDKs sign requests; the edge enforces them.
 - You need your **site key** and your **Protect endpoint**: the subdomain you route to Prosopo, shown under **Setup** on the [Protect page](/en/portal/protect/) of the portal (for example `https://protect.example.com`).
-- For Android, add each app under **Android Apps** in your Protect settings. See [Android](/en/protect-mobile/android/#portal-settings).
+- For Android, add each app under **Android apps** on the **Mobile apps** tab of your Protect settings. If the app doesn't use Play Integrity, turn off **Require integrity verdict** for it. See [Android](/en/protect-mobile/android/#portal-settings).
 
 ## Apps with a WebView
 
