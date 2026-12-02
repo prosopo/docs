@@ -38,7 +38,7 @@ When in doubt, hit Prosopo directly (bypass the edge worker) with `curl -H "Host
 
 ## Blocked by Prosopo
 
-When Prosopo returns `x-prosopo-decision: block`, the response body (HTML for browsers, JSON for API calls) explains why. The `X-Prosopo-Request-Id` header, echoed on every response and also rendered as `Reference: <id>` on the blocked interstitial, is the audit-log key. Quote it in support conversations and we can grep straight to the exact verdict that fired.
+When Prosopo returns `x-prosopo-decision: block`, the response is a `403` with the block page for browsers and JSON for API calls. See [Blocked requests](/en/protect-edge/blocked-requests/) for the full response and how apps should handle it. The `X-Prosopo-Request-Id` header, echoed on every response and also rendered as `Reference: <id>` on the blocked interstitial, is the audit-log key. Quote it in support conversations and we can grep straight to the exact verdict that fired.
 
 Common block sources:
 

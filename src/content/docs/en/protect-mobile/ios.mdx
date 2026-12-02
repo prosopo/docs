@@ -10,11 +10,11 @@ The Prosopo Protect iOS SDK, `ProsopoAttestIOS`, signs your app's requests with 
 
 ## Install
 
-In Xcode, choose **File → Add Package Dependencies**, enter `https://github.com/prosopo/protect-ios`, choose **Up to Next Major Version** from the newest [release tag](https://github.com/prosopo/protect-ios/tags) (v0.1.9 at the time of writing) and add the `ProsopoAttestIOS` library to your app target. Or, in `Package.swift`:
+In Xcode, choose **File → Add Package Dependencies**, enter `https://github.com/prosopo/protect-ios`, choose **Up to Next Major Version** from the newest [release tag](https://github.com/prosopo/protect-ios/tags) (v0.2.0 at the time of writing) and add the `ProsopoAttestIOS` library to your app target. Or, in `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/prosopo/protect-ios", from: "0.1.9"),
+    .package(url: "https://github.com/prosopo/protect-ios", from: "0.2.0"),
 ],
 targets: [
     .target(name: "YourApp", dependencies: [
@@ -45,6 +45,8 @@ ProsopoAttestIOS.configure(
 | `serverURL` | Yes | Your Protect endpoint, e.g. `https://protect.example.com`. |
 | `protectedDomains` | No | The hosts whose requests are signed. Leave it empty to sign requests to every host; set it so third-party services don't receive Prosopo headers. |
 | `protectedRoutes` | No | Path prefixes Protect guards, e.g. `["/api/checkout"]`. Leave it out to sign every path on `protectedDomains`. When set, the SDK also learns new protected paths from the edge, so the list doesn't have to be complete and doesn't need a new app release when you protect another route. |
+| `blockHandling` | No | What the SDK does when Protect blocks a request: `.manual` (the default) or `.showPage`. From v0.2.0. See [Handle a block](#handle-a-block). |
+| `blockPageQuietPeriod` | No | With `.showPage`, how many seconds after the block page is closed before another block opens it. `0` by default. From v0.2.0. |
 
 The SDK attests in the background. Requests made in the first moments after launch wait up to 4 seconds for it, so the first requests your app makes go out signed.
 
@@ -90,7 +92,36 @@ Page `fetch` and `XMLHttpRequest` calls carry the same App Attest headers as you
 
 ## Handle a block
 
-A blocked request comes back as HTTP `403` with the header `x-prosopo-decision: block`. Show your own message rather than retrying.
+A blocked request comes back as HTTP `403` with the header `X-Prosopo-Decision: block`. See [Blocked requests](/en/protect-edge/blocked-requests/) for the whole response. Don't retry it, and don't show "check your internet connection": the person can't fix that.
+
+From v0.2.0, `ProsopoBlock.from(response)` returns the block, or `nil` when the response isn't one:
+
+```swift
+import ProsopoAttestIOS
+
+let (data, response) = try await URLSession.shared.data(for: request)
+if let block = ProsopoBlock.from(response) {
+    // block.requestId: the X-Prosopo-Request-Id to quote to support
+    // block.retryAfterSeconds: set when the block lifts by itself, e.g. a rate limit
+}
+```
+
+The SDK can also show your site's block page, the same branded page web visitors see, with the support form if it is turned on:
+
+```swift
+ProsopoAttestIOS.configure(
+    siteKey: "your-site-key",
+    serverURL: "https://protect.example.com",
+    protectedDomains: ["api.example.com"],
+    blockHandling: .showPage
+)
+```
+
+A blocked request then also opens the page full screen with a close button. The blocked response still reaches your code. One page opens at a time, and once it is closed the next blocked request opens it again. If your app polls in the background, set `blockPageQuietPeriod` (in seconds, for example `300`) to keep it closed for a while after the person closes it. A block that sends `Retry-After` stays closed until it lifts.
+
+With the default, `.manual`, the block is left to your app. You can still open the page yourself with `ProsopoAttestIOS.shared.showBlockedPage(block)`. That ignores `blockPageQuietPeriod` but still opens only one page at a time.
+
+The SDK sees blocks on requests made through `URLSession` with `ProsopoURLProtocol`. A blocked page load in the protected WebView already gets the block page as its response, and protect.js on the page shows it for blocked `fetch` calls.
 
 ## Devices without App Attest
 
