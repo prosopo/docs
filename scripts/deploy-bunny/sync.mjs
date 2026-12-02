@@ -11,30 +11,16 @@ export async function listLocalFiles(root) {
 		.sort();
 }
 
-export function createStorageClient({
-	zone,
-	password,
-	host = 'storage.bunnycdn.com',
-	fetchFn = fetch,
-	timeoutMs = 60_000,
-	backoffMs = 250,
-}) {
-	const base = `https://${host}/${zone}/`;
-	const headers = { AccessKey: password };
-	const request = async (method, path, body) => {
+// Bunny answers bursts with 429/5xx and occasionally never responds; every
+// request made here is idempotent, so retrying is safe.
+function retryingFetch({ fetchFn, timeoutMs, backoffMs }) {
+	return async (url, method, headers, body) => {
 		for (let attempt = 1; ; attempt++) {
-			// Bunny storage answers bursts with 429/5xx and occasionally never responds;
-			// retrying is safe because PUT and DELETE are idempotent.
 			let response;
 			try {
-				response = await fetchFn(base + path, {
-					method,
-					headers,
-					body,
-					signal: AbortSignal.timeout(timeoutMs),
-				});
+				response = await fetchFn(url, { method, headers, body, signal: AbortSignal.timeout(timeoutMs) });
 			} catch (error) {
-				if (attempt >= 5) throw new Error(`${method} ${path}: ${error.message}`);
+				if (attempt >= 5) throw new Error(`${method} ${url}: ${error.message}`);
 			}
 			if (
 				response &&
@@ -48,6 +34,19 @@ export function createStorageClient({
 			await new Promise((resolve) => setTimeout(resolve, 2 ** attempt * backoffMs));
 		}
 	};
+}
+
+export function createStorageClient({
+	zone,
+	password,
+	host = 'storage.bunnycdn.com',
+	fetchFn = fetch,
+	timeoutMs = 60_000,
+	backoffMs = 250,
+}) {
+	const base = `https://${host}/${zone}/`;
+	const send = retryingFetch({ fetchFn, timeoutMs, backoffMs });
+	const request = (method, path, body) => send(base + path, method, { AccessKey: password }, body);
 	return {
 		async list(dir = '') {
 			const response = await request('GET', dir);
@@ -101,4 +100,13 @@ export async function syncDirectory({ root, client, concurrency = 16, log = cons
 		})
 	);
 	return plan;
+}
+
+// The edge caches pages, so a deploy is only visible once the pull zone is purged.
+export async function purgePullZone({ pullZoneId, apiKey, fetchFn = fetch, timeoutMs = 60_000, backoffMs = 250 }) {
+	const send = retryingFetch({ fetchFn, timeoutMs, backoffMs });
+	const response = await send(`https://api.bunny.net/pullzone/${pullZoneId}/purgeCache`, 'POST', {
+		AccessKey: apiKey,
+	});
+	if (!response.ok) throw new Error(`purge pull zone ${pullZoneId}: HTTP ${response.status}`);
 }

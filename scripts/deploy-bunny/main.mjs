@@ -1,11 +1,21 @@
 import { parseArgs } from 'node:util';
-import { createStorageClient, syncDirectory } from './sync.mjs';
+import { createStorageClient, purgePullZone, syncDirectory } from './sync.mjs';
 
 const { values } = parseArgs({ options: { dir: { type: 'string', default: 'dist' } } });
-const zone = process.env.BUNNY_STORAGE_ZONE;
-const password = process.env.BUNNY_STORAGE_PASSWORD;
-if (!zone || !password) {
-	console.error('BUNNY_STORAGE_ZONE and BUNNY_STORAGE_PASSWORD must be set');
+const env = Object.fromEntries(
+	['BUNNY_STORAGE_ZONE', 'BUNNY_STORAGE_PASSWORD', 'BUNNY_PULL_ZONE_ID', 'BUNNY_API_KEY'].map((name) => [
+		name,
+		process.env[name],
+	])
+);
+const missing = Object.keys(env).filter((name) => !env[name]);
+if (missing.length) {
+	console.error(`must be set: ${missing.join(', ')}`);
 	process.exit(1);
 }
-await syncDirectory({ root: values.dir, client: createStorageClient({ zone, password }) });
+await syncDirectory({
+	root: values.dir,
+	client: createStorageClient({ zone: env.BUNNY_STORAGE_ZONE, password: env.BUNNY_STORAGE_PASSWORD }),
+});
+await purgePullZone({ pullZoneId: env.BUNNY_PULL_ZONE_ID, apiKey: env.BUNNY_API_KEY });
+console.log(JSON.stringify({ event: 'bunny_purge', pullZoneId: env.BUNNY_PULL_ZONE_ID }));

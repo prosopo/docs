@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createStorageClient, listLocalFiles, planSync, syncDirectory } from './sync.mjs';
+import { createStorageClient, listLocalFiles, planSync, purgePullZone, syncDirectory } from './sync.mjs';
 
 const response = (status, body) =>
 	new Response(body === undefined ? null : JSON.stringify(body), { status });
@@ -67,7 +67,7 @@ test('requests retry on 429, 5xx and network errors, then give up', async () => 
 			throw new Error('timed out');
 		},
 	});
-	await assert.rejects(unreachable.put('a', 'x'), /PUT a: timed out/);
+	await assert.rejects(unreachable.put('a', 'x'), /PUT https:\/\/storage.bunnycdn.com\/z\/a: timed out/);
 });
 
 test('syncDirectory deletes stale files only after uploads, sending the access key', async () => {
@@ -92,4 +92,21 @@ test('syncDirectory deletes stale files only after uploads, sending the access k
 	} finally {
 		await rm(root, { recursive: true });
 	}
+});
+
+test('purgePullZone posts to the pull zone with the account key and surfaces failures', async () => {
+	const calls = [];
+	await purgePullZone({
+		pullZoneId: 42,
+		apiKey: 'acct',
+		fetchFn: async (url, init) => {
+			calls.push([init.method, url, init.headers.AccessKey]);
+			return response(204);
+		},
+	});
+	assert.deepEqual(calls, [['POST', 'https://api.bunny.net/pullzone/42/purgeCache', 'acct']]);
+	await assert.rejects(
+		purgePullZone({ pullZoneId: 42, apiKey: 'bad', fetchFn: async () => response(401) }),
+		/purge pull zone 42: HTTP 401/
+	);
 });
