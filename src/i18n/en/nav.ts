@@ -75,6 +75,7 @@ export default [
     {text: 'Overview', slug: 'protect-edge/', key: 'protect-edge/'},
     {text: 'Cloudflare Worker', slug: 'protect-edge/cloudflare-worker', key: 'protect-edge/cloudflare-worker'},
     {text: 'AWS Lambda@Edge', slug: 'protect-edge/lambda-edge', key: 'protect-edge/lambda-edge'},
+    {text: 'Blocked requests', slug: 'protect-edge/blocked-requests', key: 'protect-edge/blocked-requests'},
     {text: 'Troubleshooting', slug: 'protect-edge/troubleshooting', key: 'protect-edge/troubleshooting'},
     {text: 'Mobile apps', header: true, type: 'learn', key: 'protect-mobile', nested: true},
     {text: 'Overview', slug: 'protect-mobile/', key: 'protect-mobile/'},
