@@ -10,11 +10,11 @@ The Prosopo Protect Android SDK signs your app's requests with a key held in the
 
 ## Install
 
-Add the dependency to your app module, using the newest version listed on [Maven Central](https://central.sonatype.com/artifact/io.prosopo/android-sdk/versions) (1.0.4 at the time of writing):
+Add the dependency to your app module, using the newest version listed on [Maven Central](https://central.sonatype.com/artifact/io.prosopo/android-sdk/versions) (1.1.0 at the time of writing):
 
 ```kotlin
 dependencies {
-    implementation("io.prosopo:android-sdk:1.0.4")
+    implementation("io.prosopo:android-sdk:1.1.0")
 }
 ```
 
@@ -96,9 +96,22 @@ protectedWebView.loadUrl("https://example.com/account")
 
 Pages from other origins get nothing.
 
+The WebView keeps the session protect.js gives it, and from 1.1.0 your signed native requests carry that session, so Protect can tell that the app and the pages it shows are the same phone. This works with any WebView in your app, wrapped or not, because Android WebViews share one cookie store.
+
 ## Handle a block
 
 A blocked request comes back as HTTP `403` with the header `x-prosopo-decision: block`. Show your own message rather than retrying.
+
+From 1.1.0 the SDK can show your site's block page instead, the same branded page web visitors see, with the support form if it is turned on:
+
+```kotlin
+val config = ProsopoProtectConfig.Builder(siteKey = "your-site-key")
+    .protectUrl("https://protect.example.com")
+    .blockHandling(BlockHandling.SHOW_PAGE)
+    .build()
+```
+
+A blocked request then also opens the page full screen with a close button. The blocked response still reaches your code. One page opens at a time, and after it is closed it stays shut for 5 minutes (`blockPageQuietMs`). The default, `MANUAL`, leaves the block to your app; you can still open the page yourself with `sdk.showBlockedPage(block)`, where `block` comes from `ProsopoBlock.from(response)` or `connection.block()`.
 
 ## Play Integrity
 
