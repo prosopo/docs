@@ -1,7 +1,7 @@
 import { matchesPrefix, stripLocale } from './intent';
 
 export const SIGNUP_URL = 'https://prosopo.io/register/';
-export const ASSESSMENT_URL = 'https://prosopo.io/enterprise-form/';
+export const ASSESSMENT_URL = 'https://prosopo.io/tools/bot-vulnerability-test/';
 
 export type SignupPlacement = 'inline' | 'sidebar' | 'production';
 
@@ -78,7 +78,7 @@ export const SIGNUP_EVENT_CLASS = 'plausible-event-name=Docs+Get+Site+Key';
 export const signupEventClasses = (placement: SignupPlacement): string =>
 	`${SIGNUP_EVENT_CLASS} plausible-event-placement=${placement}`;
 
-export const ASSESSMENT_EVENT_CLASS = 'plausible-event-name=Docs+Book+Assessment';
+export const ASSESSMENT_EVENT_CLASS = 'plausible-event-name=Docs+Bot+Vulnerability+Test';
 
 export const assessmentEventClasses = (placement: AssessmentPlacement): string =>
 	`${ASSESSMENT_EVENT_CLASS} plausible-event-placement=${placement}`;

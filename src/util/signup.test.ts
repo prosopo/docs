@@ -112,19 +112,18 @@ describe('showsAssessmentCta', () => {
 });
 
 describe('assessmentHref', () => {
-	it('links to the assessment form naming the page and placement', () => {
+	it('links to the bot vulnerability test naming the page and placement', () => {
 		const url = new URL(assessmentHref('/de/protect-edge/lambda-edge/', 'sidebar'));
-		assert.equal(`${url.origin}${url.pathname}`, 'https://prosopo.io/enterprise-form/');
+		assert.equal(
+			`${url.origin}${url.pathname}`,
+			'https://prosopo.io/tools/bot-vulnerability-test/'
+		);
 		assert.equal(url.searchParams.get('cta'), 'docs-sidebar-protect-edge-lambda-edge');
 		assert.deepEqual([...url.searchParams.keys()], ['cta']);
 	});
 
-	it('is tagged as an enterprise contact link', () => {
-		assert.equal(
-			linkIntent(assessmentHref('/en/protect-edge/', 'inline')),
-			linkIntent('https://prosopo.io/enterprise-form/')
-		);
-		assert.notEqual(linkIntent(assessmentHref('/en/protect-edge/', 'inline')), '');
+	it('is tagged as a Protect link', () => {
+		assert.match(linkIntent(assessmentHref('/en/protect-edge/', 'inline')), /^protect:1,/);
 	});
 });
 
@@ -132,7 +131,7 @@ describe('assessmentEventClasses', () => {
 	it('names its own Plausible event and records the placement', () => {
 		assert.equal(
 			assessmentEventClasses('inline'),
-			'plausible-event-name=Docs+Book+Assessment plausible-event-placement=inline'
+			'plausible-event-name=Docs+Bot+Vulnerability+Test plausible-event-placement=inline'
 		);
 	});
 });
