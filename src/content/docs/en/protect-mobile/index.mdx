@@ -2,6 +2,8 @@
 title: Prosopo Protect for mobile apps
 description: Protect native Android and iOS apps with the Prosopo Protect SDKs. Each app request is signed with a key the phone's hardware vouches for, and the edge checks it before the request reaches your API.
 ---
+import BookAssessment from '~/components/BookAssessment.astro';
+
 
 Native apps don't run a browser, so they can't load the Protect script or keep a `prosopo_session` cookie the way a web page does. The Protect mobile SDKs give your app a key that the phone's own hardware vouches for and sign each request to your API with it. The [Protect edge](/en/protect-edge/) checks that signature before the request reaches your origin.
 
@@ -11,6 +13,8 @@ Native apps don't run a browser, so they can't load the Protect script or keep a
 | [iOS](/en/protect-mobile/ios/) | [`ProsopoAttestIOS`](https://github.com/prosopo/protect-ios) Swift package | Apple App Attest |
 
 The mobile SDKs are part of Prosopo Protect, on the Enterprise and Custom plans.
+
+<BookAssessment />
 
 ## How it works
 
