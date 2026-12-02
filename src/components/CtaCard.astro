@@ -1,4 +1,6 @@
 ---
+import Button from '~/components/Button.astro';
+
 interface Props {
 	placement: string;
 	title: string;
@@ -16,9 +18,9 @@ const { placement, title, body, button, href, eventClasses, elementId, intent } 
 <aside class:list={['cta-card not-content', placement]}>
 	<p class="title">{title}</p>
 	<p class="body">{body}</p>
-	<a class:list={['button', eventClasses]} href={href} data-el={elementId} data-intent={intent}>
+	<Button link={href} size="small" class={eventClasses} data-el={elementId} intent={intent}>
 		{button}
-	</a>
+	</Button>
 </aside>
 
 <style>
@@ -43,21 +45,8 @@ const { placement, title, body, button, href, eventClasses, elementId, intent } 
 		color: var(--sl-color-gray-2);
 		font-size: var(--sl-text-sm);
 	}
-	.cta-card .button {
-		display: inline-block;
-		border-radius: 999rem;
-		padding: 0.5rem 1.125rem;
-		background: var(--sl-color-text-accent);
-		color: var(--sl-color-black);
-		font-size: var(--sl-text-sm);
-		font-weight: 600;
-		text-decoration: none;
-	}
-	.cta-card .button:hover {
-		background: var(--sl-color-white);
-	}
-	.cta-card.sidebar .button {
-		display: block;
-		text-align: center;
+	.cta-card.sidebar :global(.action) {
+		display: flex;
+		justify-content: center;
 	}
 </style>

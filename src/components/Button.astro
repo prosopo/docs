@@ -1,33 +1,31 @@
 ---
 import { Icon } from '@astrojs/starlight/components';
-import { z } from 'astro/zod';
+import type { HTMLAttributes } from 'astro/types';
 import { linkIntent } from '~/util/intent';
 type IconName = Parameters<typeof Icon>[0]['name'];
 
-interface Props {
-	variant: 'primary' | 'secondary' | 'minimal';
+interface Props extends Omit<HTMLAttributes<'a'>, 'href'> {
+	variant?: 'primary' | 'secondary' | 'minimal';
+	size?: 'responsive' | 'small';
 	link: string;
 	intent?: string;
 	icon?: undefined | { type: 'icon'; name: IconName } | { type: 'raw'; html: string };
 }
 
-const propsSchema = z.object({
-	variant: z.enum(['primary', 'secondary', 'minimal']).default('primary'),
-	link: z.string(),
-	intent: z.string().optional(),
-	icon: z
-		.union([
-			z.object({ type: z.literal('icon'), name: z.custom<IconName>(z.string().parse) }),
-			z.object({ type: z.literal('raw'), html: z.string() }),
-		])
-		.optional(),
-});
-
-const { link, variant, icon, intent } = propsSchema.parse(Astro.props);
+const {
+	link,
+	variant = 'primary',
+	size = 'responsive',
+	intent,
+	icon,
+	class: className,
+	...attrs
+} = Astro.props;
 ---
 
 <a
-	class:list={['sl-flex action', variant]}
+	{...attrs}
+	class:list={['sl-flex action', variant, size, className]}
 	href={link}
 	data-intent={intent || linkIntent(link) || undefined}
 >
@@ -38,19 +36,13 @@ const { link, variant, icon, intent } = propsSchema.parse(Astro.props);
 
 <style>
 	.action {
+		display: inline-flex;
 		gap: 0.5em;
 		align-items: center;
-		border-radius: 999rem;
 		padding: 0.5rem 1.125rem;
-		color: var(--sl-color-white);
 		line-height: 1.1875;
 		text-decoration: none;
 		font-size: var(--sl-text-sm);
-	}
-	.action.primary,
-	.action.primary:hover {
-		background: var(--sl-color-text-accent);
-		color: var(--sl-color-black);
 	}
 	.action.secondary {
 		background: var(--sl-color-black);
@@ -61,7 +53,7 @@ const { link, variant, icon, intent } = propsSchema.parse(Astro.props);
 	}
 
 	@media (min-width: 50rem) {
-		.action {
+		.action.responsive {
 			font-size: var(--sl-text-base);
 			padding: 1rem 1.25rem;
 		}
