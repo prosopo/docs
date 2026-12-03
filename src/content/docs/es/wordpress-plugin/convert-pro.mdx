@@ -1,0 +1,72 @@
+---
+title: 'Convert Pro'
+description: 'Soporte de Convert Pro.'
+---
+import {Image} from 'astro:assets';
+import ActiveIntegrations from '~/assets/wp-convert-pro-active-integrations.png';
+import Popup from '~/assets/wp-convert-pro-popup.png';
+import Inline from '~/assets/wp-convert-pro-inline.png';
+import Validation from '~/assets/wp-convert-pro-validation.png';
+import Editor from '~/assets/wp-convert-pro-editor.png';
+
+El plugin Procaptcha protege los formularios de los diseños de [Convert Pro](https://www.convertpro.net/): formularios en línea, pop-ups modales, slide-ins y el resto de tipos de diseño.
+
+## 1. Configuración
+
+No hace falta configurar cada formulario: todo diseño de Convert Pro con campos de formulario queda protegido en cuanto ambos plugins están activos. Para comprobar que la integración está activa:
+
+1. Visite los ajustes del plugin Procaptcha
+2. Cambie a la pestaña "Active Integrations"
+3. Compruebe que **Convert Pro** aparece en la lista
+
+<Image src={ActiveIntegrations} alt={'Convert Pro en la pestaña Active Integrations de los ajustes del plugin Procaptcha'} style="margin: 20px auto;"/>
+
+## 2. Colocar el widget
+
+Los diseños de Convert Pro son lienzos de tamaño fijo en los que cada campo tiene su posición, así que usted elige dónde va el widget:
+
+1. Abra el diseño en el editor de Convert Pro
+2. Arrastre un elemento **HTML** al diseño
+3. Escriba esto en su cuadro **Enter HTML**:
+
+```html
+<div class="prosopo-procaptcha-convert-pro">Procaptcha</div>
+```
+
+4. Coloque el elemento donde deba ir el widget, dele un tamaño de unos 300 × 80 píxeles (el tamaño del widget) y guarde el diseño
+
+La palabra "Procaptcha" solo indica en el editor dónde está el elemento: en la página, el widget la sustituye.
+
+<Image src={Editor} alt={'El editor de Convert Pro con un elemento HTML que contiene el marcador de Procaptcha bajo el campo de correo'} style="margin: 20px auto;"/>
+
+<Image src={Popup} alt={'Un pop-up modal de Convert Pro con el widget de Procaptcha bajo el botón de descarga'} style="margin: 20px auto;"/>
+
+<Image src={Inline} alt={'Un formulario en línea de Convert Pro con el widget de Procaptcha bajo el campo de correo'} style="margin: 20px auto;"/>
+
+Los diseños sin el marcador también están protegidos, con el widget colocado por el plugin:
+
+* **Diseños en línea** (en el contenido, antes o después de una entrada, y widgets): justo debajo del formulario, en el flujo de la página.
+* **Pop-ups y slide-ins**: justo al lado del diseño, en el paso con el botón de envío, de modo que se abre y se cierra con el diseño. Se muestra encima del diseño cuando este está en la parte inferior de la pantalla, y debajo en los demás casos.
+
+Los diseños se incluyen con la página y solo se ocultan hasta que se activan, así que el widget está listo cuando se abre un pop-up: al cargar la página, tras un retraso, al hacer scroll o con intención de salida.
+
+## 3. Validación
+
+Un formulario enviado sin resolver el captcha muestra el mensaje "Please verify that you are human" bajo el widget y no se envía.
+
+<Image src={Validation} alt={'El mensaje de validación de Procaptcha bajo el widget en un pop-up de Convert Pro'} style="margin: 20px auto;"/>
+
+En el servidor, el token del captcha se verifica antes de que Convert Pro procese el envío, para ambos tipos de diseño:
+
+* diseños sin servicio de mailing, que le envían el contacto por correo (la acción `cp_v2_notify_admin`)
+* diseños conectados a un servicio de mailing mediante el Convert Pro Addon (la acción `cp_v2_add_subscriber`)
+
+Un envío con un token ausente o no válido se rechaza, y el mensaje se muestra en el tooltip de error del diseño. Tras cada envío el widget se reinicia, ya que un captcha resuelto solo puede verificarse una vez.
+
+:::note[Visitantes con sesión iniciada]
+Como en las demás integraciones, el captcha se omite para los usuarios con sesión iniciada, salvo que se active para ellos en la pestaña "General" de los ajustes de Procaptcha.
+:::
+
+**Artículos de blog relacionados**
+
+* [How to add CAPTCHA to Convert Pro](https://prosopo.io/wordpress/how-to-add-captcha-to-convert-pro/)
