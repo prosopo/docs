@@ -16,6 +16,8 @@ if (missing.length) {
 await syncDirectory({
 	root: values.dir,
 	client: createStorageClient({ zone: env.BUNNY_STORAGE_ZONE, password: env.BUNNY_STORAGE_PASSWORD }),
+	purge: async () => {
+		await purgePullZone({ pullZoneId: env.BUNNY_PULL_ZONE_ID, apiKey: env.BUNNY_API_KEY });
+		console.log(JSON.stringify({ event: 'bunny_purge', pullZoneId: env.BUNNY_PULL_ZONE_ID }));
+	},
 });
-await purgePullZone({ pullZoneId: env.BUNNY_PULL_ZONE_ID, apiKey: env.BUNNY_API_KEY });
-console.log(JSON.stringify({ event: 'bunny_purge', pullZoneId: env.BUNNY_PULL_ZONE_ID }));

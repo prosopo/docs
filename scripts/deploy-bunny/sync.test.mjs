@@ -70,7 +70,7 @@ test('requests retry on 429, 5xx and network errors, then give up', async () => 
 	await assert.rejects(unreachable.put('a', 'x'), /PUT https:\/\/storage.bunnycdn.com\/z\/a: timed out/);
 });
 
-test('syncDirectory deletes stale files only after uploads, sending the access key', async () => {
+test('syncDirectory purges after uploading and again after deleting stale files, sending the access key', async () => {
 	const root = await mkdtemp(join(tmpdir(), 'bunny-'));
 	const calls = [];
 	try {
@@ -85,10 +85,46 @@ test('syncDirectory deletes stale files only after uploads, sending the access k
 		const plan = await syncDirectory({
 			root,
 			client: createStorageClient({ zone: 'z', password: 'secret', fetchFn }),
+			purge: async () => calls.push('PURGE'),
 			log: () => {},
 		});
 		assert.deepEqual(plan, { upload: ['index.html'], remove: ['gone.html'] });
-		assert.deepEqual(calls, ['GET ', 'PUT index.html', 'DELETE gone.html']);
+		assert.deepEqual(calls, ['GET ', 'PUT index.html', 'PURGE', 'DELETE gone.html', 'PURGE']);
+	} finally {
+		await rm(root, { recursive: true });
+	}
+});
+
+test('syncDirectory logs a delete that keeps failing instead of aborting the deploy', async () => {
+	const root = await mkdtemp(join(tmpdir(), 'bunny-'));
+	const logs = [];
+	try {
+		await writeFile(join(root, 'index.html'), 'x');
+		const fetchFn = async (url, init) => {
+			if (init.method === 'GET')
+				return response(200, [
+					{ ObjectName: 'stuck.webp', IsDirectory: false },
+					{ ObjectName: 'gone.html', IsDirectory: false },
+				]);
+			if (init.method === 'DELETE' && url.endsWith('stuck.webp')) throw new Error('timed out');
+			return response(201);
+		};
+		await syncDirectory({
+			root,
+			client: createStorageClient({ zone: 'z', password: 'p', fetchFn, backoffMs: 1 }),
+			purge: async () => {},
+			log: (line) => logs.push(JSON.parse(line)),
+		});
+		assert.deepEqual(logs, [
+			{
+				event: 'bunny_sync',
+				uploaded: 1,
+				deleted: 1,
+				undeleted: [
+					{ file: 'stuck.webp', error: 'DELETE https://storage.bunnycdn.com/z/stuck.webp: timed out' },
+				],
+			},
+		]);
 	} finally {
 		await rm(root, { recursive: true });
 	}
@@ -109,4 +145,27 @@ test('purgePullZone posts to the pull zone with the account key and surfaces fai
 		purgePullZone({ pullZoneId: 42, apiKey: 'bad', fetchFn: async () => response(401) }),
 		/purge pull zone 42: HTTP 401/
 	);
+});
+
+test('syncDirectory purges once when nothing is stale', async () => {
+	const root = await mkdtemp(join(tmpdir(), 'bunny-'));
+	let purges = 0;
+	try {
+		await writeFile(join(root, 'index.html'), 'x');
+		await syncDirectory({
+			root,
+			client: createStorageClient({
+				zone: 'z',
+				password: 'p',
+				fetchFn: async (_url, init) => (init.method === 'GET' ? response(200, []) : response(201)),
+			}),
+			purge: async () => {
+				purges++;
+			},
+			log: () => {},
+		});
+		assert.equal(purges, 1);
+	} finally {
+		await rm(root, { recursive: true });
+	}
 });
