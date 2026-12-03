@@ -8,55 +8,62 @@ message a visitor can see, what causes it, and what to do about it.
 
 ## Reading an error
 
-Each error has two identities:
+Each error has three parts:
 
 - **The message**, e.g. `Site key not registered`. This is what your visitor sees, and it is translated into their
   language. A German visitor sees `Site-Key nicht registriert` for the same error.
-- **The key**, e.g. `API.SITE_KEY_NOT_REGISTERED`. This never changes and is never translated, so it is what you should
-  search for, log, and quote to support.
+- **The code**, e.g. `SITE_KEY_NOT_REGISTERED`. This never changes and is never translated, so it is what your own code
+  should branch on.
+- **The error ID**, e.g. `SITE_KEY_NOT_REGISTERED:PROV-30`. This is the code followed by the place in Prosopo's code
+  that raised the error. Quote it to support.
 
-Three of the messages below have no key: `Cannot load CAPTCHA`, `Frictionless response missing captchaType; halting
-captcha mount` and `Forbidden: <request id>`. These are produced by the widget or by middleware rather than by the
-translation layer, so they appear in English whatever the visitor's language.
+The widget shows the error ID in brackets after the message, so a screenshot is enough for support:
 
-One error is the other way round: [`CAPTCHA.PARSE_ERROR`](#error-parsing-captcha) has a key but no fixed message. Its
-`message` is a list of the individual fields that failed validation rather than a translated sentence, so the key is
-the only part worth searching for.
+```
+Site key not registered (SITE_KEY_NOT_REGISTERED:PROV-30)
+```
 
-The message is on screen. To find the key, open your browser's developer tools, go to the **Network** tab, reload the
-page, and look at the response from the request to `/v1/prosopo/provider/client/captcha/…`:
+To see the full error, open your browser's developer tools, go to the **Network** tab, reload the page, and look at
+the response from the request to `/v1/prosopo/provider/client/captcha/…`:
 
 ```json
 {
   "error": {
-    "message": "Site key not registered",
-    "key": "API.SITE_KEY_NOT_REGISTERED",
-    "code": 400
+    "code": "SITE_KEY_NOT_REGISTERED",
+    "errorId": "SITE_KEY_NOT_REGISTERED:PROV-30",
+    "status": 400,
+    "message": "Site key not registered"
   }
 }
 ```
 
-:::note[The error callback receives the message, not the key]
-The `error-callback` you configure on the widget is called with a standard `Error` whose `message` is the translated
-string. If you want to branch on a specific error in your own code, read the `key` from the network response rather
+`message` is always English; the widget translates by `code`. Some errors also carry a `data` object with extra detail,
+such as a request ID or a list of invalid fields. An internal fault carries no message or data, only
+`"code": "BACKEND_ERROR"` and its error ID.
+
+:::note[The error callback receives the code]
+The `error-callback` you configure on the widget is called with an `Error` whose `message` is the translated text,
+including the error ID. The same object has `code` and `errorId` properties. Branch on `code` in your own code rather
 than matching on message text, which changes with the visitor's language.
 :::
 
 ## Quick reference
 
-| Message | Key | Whose problem is it? |
+| Message | Code | Whose problem is it? |
 | --- | --- | --- |
-| `Site key not registered` | `API.SITE_KEY_NOT_REGISTERED` | [Your configuration](#site-key-not-registered) |
-| `Invalid site key` | `API.INVALID_SITE_KEY` | [Your configuration](#invalid-site-key) |
-| `Unauthorized origin URL` | `API.UNAUTHORIZED_ORIGIN_URL` | [Your configuration](#unauthorized-origin-url) |
-| `Incorrect CAPTCHA type` | `API.INCORRECT_CAPTCHA_TYPE` | [Usually your configuration](#incorrect-captcha-type) |
-| `Procaptcha requires a secure (HTTPS) connection` | `WIDGET.INSECURE_CONTEXT` | [Your configuration](#procaptcha-requires-a-secure-https-connection) |
-| `No session found` | `CAPTCHA.NO_SESSION_FOUND` | [Transient, self-healing](#no-session-found) |
-| `Cannot load CAPTCHA` | *(none)* | [Transient, self-healing](#cannot-load-captcha) |
-| `Frictionless response missing captchaType; halting captcha mount` | *(none)* | [This visitor was blocked](#frictionless-response-missing-captchatype-halting-captcha-mount) |
-| `Forbidden: <request id>` | *(none)* | [This visitor was blocked](#forbidden-request-id) |
-| *(a list of invalid fields)* | `CAPTCHA.PARSE_ERROR` | [Unexpected](#error-parsing-captcha) |
-| `BadRequest` | `API.BAD_REQUEST` | [Unexpected](#badrequest) |
+| `Site key not registered` | `SITE_KEY_NOT_REGISTERED` | [Your configuration](#site-key-not-registered) |
+| `Invalid site key` | `SITE_KEY_INVALID` | [Your configuration](#invalid-site-key) |
+| `Unauthorized origin URL` | `ORIGIN_NOT_ALLOWED` | [Your configuration](#unauthorized-origin-url) |
+| `Incorrect CAPTCHA type` | `INCORRECT_CAPTCHA_TYPE` | [Usually your configuration](#incorrect-captcha-type) |
+| `Procaptcha requires a secure (HTTPS) connection` | `INSECURE_CONTEXT` | [Your configuration](#procaptcha-requires-a-secure-https-connection) |
+| *(not shown; the widget keeps loading)* | `NO_SESSION_FOUND` | [Transient, self-healing](#no-session-found) |
+| `Cannot load CAPTCHA` | *(none on screen)* | [Transient, self-healing](#cannot-load-captcha) |
+| `Too many requests` | `RATE_LIMITED` | [Transient](#too-many-requests) |
+| `Access blocked by policy` | `ACCESS_POLICY_BLOCK` | [This visitor was blocked](#access-blocked-by-policy) |
+| `Unauthorized` | `UNAUTHORIZED` | [This visitor was blocked](#unauthorized) |
+| `Forbidden`, or a message naming a type of network | `FORBIDDEN`, `VPN_BLOCKED` and others | [This visitor was blocked](#forbidden) |
+| `BadRequest` | `INVALID_REQUEST` | [Unexpected](#badrequest) |
+| `Internal server error` | `BACKEND_ERROR` | [Unexpected](#internal-server-error) |
 
 ## Configuration errors
 
@@ -66,7 +73,7 @@ If you can reproduce the error yourself, it is almost certainly one of these. Fi
 
 ### Site key not registered
 
-**Key:** `API.SITE_KEY_NOT_REGISTERED` · **HTTP:** 400
+**Code:** `SITE_KEY_NOT_REGISTERED` · **HTTP:** 400
 
 **What it means:** The site key in your widget is a valid, well-formed key, but Prosopo has no record of it.
 
@@ -90,7 +97,7 @@ If you can reproduce the error yourself, it is almost certainly one of these. Fi
 
 ### Invalid site key
 
-**Key:** `API.INVALID_SITE_KEY` · **HTTP:** 400
+**Code:** `SITE_KEY_INVALID` · **HTTP:** 400
 
 **What it means:** The value you supplied is not a well-formed Prosopo site key at all, so it was rejected before any
 lookup happened. This is a different failure from [`Site key not registered`](#site-key-not-registered), where the key
@@ -118,7 +125,7 @@ was well-formed but unknown.
 
 ### Unauthorized origin URL
 
-**Key:** `API.UNAUTHORIZED_ORIGIN_URL` · **HTTP:** 400
+**Code:** `ORIGIN_NOT_ALLOWED` · **HTTP:** 400
 
 **What it means:** The site key is valid and registered, but Prosopo could not match the request's origin against that
 key's list of allowed domains. That covers three situations: the domain is not on the list, the list is empty, or the
@@ -150,7 +157,7 @@ request carried no origin to check.
 
 ### Incorrect CAPTCHA type
 
-**Key:** `API.INCORRECT_CAPTCHA_TYPE` · **HTTP:** 400
+**Code:** `INCORRECT_CAPTCHA_TYPE` · **HTTP:** 400
 
 **What it means:** A challenge was requested for one [captcha type](/en/basics/captcha-types/) when Prosopo expected a
 different one. Current versions of the widget are told which type to use by the server, so this points either at a
@@ -179,7 +186,7 @@ client that bypassed that step, or at a stale session.
 
 ### Procaptcha requires a secure (HTTPS) connection
 
-**Key:** `WIDGET.INSECURE_CONTEXT` · **HTTP:** *(no request is made)*
+**Code:** `INSECURE_CONTEXT` · **HTTP:** *(no request is made)*
 
 **What it means:** The page is not running in a [secure browser context](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts).
 Procaptcha depends on browser cryptography APIs that browsers only expose over HTTPS, so it stops immediately rather
@@ -200,15 +207,22 @@ than failing later with a confusing message.
 
 ## Transient errors
 
-These clear on their own. Neither one means anything is misconfigured, and neither needs action from your visitor
+These clear on their own. None of them means anything is misconfigured, and none needs action from your visitor
 beyond waiting.
+
+When the widget restarts itself after one of these, it waits a random 5 to 10 seconds the first time and doubles the
+wait each time after that, up to 1 to 2 minutes, so a widget that keeps failing does not flood Prosopo with requests.
 
 ### No session found
 
-**Key:** `CAPTCHA.NO_SESSION_FOUND` · **HTTP:** 400
+**Code:** `NO_SESSION_FOUND` · **HTTP:** 400
 
 **What it means:** The widget tried to continue a challenge whose session the provider no longer holds. Sessions are
 single-use and time-limited by design.
+
+Visitors do not see this error. The widget stays in its loading state and starts a fresh session behind it. If that
+keeps failing, it restarts itself with the backoff described above. Your `error-callback` is still called with code
+`NO_SESSION_FOUND`, so you may see it in your own logs.
 
 **What causes it:**
 
@@ -218,30 +232,32 @@ single-use and time-limited by design.
 
 **How to fix it:**
 
-1. Do nothing. The widget detects this specific error and automatically resets itself after about 10 seconds, at which
-   point the visitor can solve a fresh challenge.
-2. If the visitor is impatient, refreshing the page resolves it immediately.
-3. If it happens on *every* attempt and never recovers, clear the browser's cache and cookies and try again, then
-   [contact support](https://discord.com/invite/3nMYAHecZT).
+1. Do nothing. The widget recovers on its own.
+2. If your logs show it for most visitors, check that your page renders the widget exactly once.
+3. If a visitor reports a widget that never stops loading, ask them to clear the browser's cache and cookies and try
+   again, then [contact support](https://discord.com/invite/3nMYAHecZT).
 
 ### Cannot load CAPTCHA
 
-**Key:** *(none, this is a fallback message)* · **HTTP:** *(varies)*
+**Code:** *(none on screen)* · **HTTP:** *(varies)*
 
 **What it means:** The widget tried five times to reach a Prosopo provider and failed every time. It is the generic
 last-resort message, shown only once those five attempts are exhausted, so every other error on this page takes
-precedence over it.
+precedence over it. It is translated into the visitor's language like the other messages, but has no error ID on
+screen. Your `error-callback` receives it with code `UNEXPECTED`.
 
 **What causes it:**
 
 - A transient network problem between the visitor and Prosopo.
 - The visitor's network, corporate proxy, DNS filter, or browser extension is blocking requests to Prosopo.
 - A Content Security Policy on your site that does not allow the widget to reach Prosopo.
+- Repeated server errors, such as [`Internal server error`](#internal-server-error) or
+  [`Too many requests`](#too-many-requests), which the widget retries on another provider before giving up.
 - A provider-side incident.
 
 **How to fix it:**
 
-1. Do nothing first. The widget reloads itself roughly 10 seconds after giving up, and transient failures usually clear
+1. Do nothing first. The widget restarts itself with the backoff described above, and transient failures usually clear
    on the retry.
 2. If it is reproducible, open developer tools and check the **Network** tab and **Console** for blocked requests. A CSP
    violation or an `ERR_BLOCKED_BY_CLIENT` entry points at a policy or extension on the visitor's side rather than at
@@ -250,51 +266,99 @@ precedence over it.
 4. If requests are reaching Prosopo and still failing for many visitors,
    [contact support](https://discord.com/invite/3nMYAHecZT).
 
-## Blocked visitors
+### Too many requests
 
-These two messages mean Prosopo refused the request outright. Only the affected visitor sees them; the rest of your
-traffic is unaffected. If your own rules caused the block, this is Procaptcha working as configured.
+**Code:** `RATE_LIMITED` · **HTTP:** 429
 
-:::note[These messages are deliberately vague]
-Neither message names the rule that fired. That is intentional: telling an automated client exactly why it was blocked
-helps it evade the block. Use the audit log in the portal to see the real reason.
-:::
-
-### Frictionless response missing captchaType; halting captcha mount
-
-**Key:** *(none)* · **HTTP:** 401
-
-**What it means:** Prosopo returned `401 Unauthorized` rather than a challenge, and the widget refused to guess what to
-show. The visitor was turned away before any captcha was issued.
+**What it means:** The visitor's IP address sent more requests than Prosopo allows in a short window.
 
 **What causes it:**
 
-- An [access control rule](/en/advanced/access-control-rules/) on your site matched this visitor and is set to block.
+- A page that mounts or resets the widget in a loop.
+- Many visitors sharing one IP address, such as an office network, making requests at the same time.
+- A script or bot sending requests directly.
+
+**How to fix it:**
+
+1. Wait a minute and try again. The limit resets on its own.
+2. Check that your page does not reset or remount the widget repeatedly.
+3. If genuine visitors hit it often, [contact support](https://discord.com/invite/3nMYAHecZT) with the error ID.
+
+## Blocked visitors
+
+These messages mean Prosopo refused the request outright. Only the affected visitor sees them; the rest of your
+traffic is unaffected. If your own rules caused the block, this is Procaptcha working as configured.
+
+:::note[These messages say little on purpose]
+At most, a message names the type of network that was blocked, such as a VPN. None of them names the rule that fired.
+That is intentional: telling an automated client exactly why it was blocked helps it evade the block. Use the audit
+log in the portal to see the real reason.
+:::
+
+### Access blocked by policy
+
+**Code:** `ACCESS_POLICY_BLOCK` · **HTTP:** 401
+
+**What it means:** An [access control rule](/en/advanced/access-control-rules/) on your site matched this visitor and
+is set to block. The visitor was turned away before any captcha was issued.
+
+**How to fix it:**
+
+1. If you are testing with a script, `curl`, or a headless browser, this may be the expected outcome.
+2. Check the audit log for your site in the [Prosopo portal](https://portal.prosopo.io) to see which rule fired. See
+   [Audit](/en/advanced/audit/).
+3. Review your [access control rules](/en/advanced/access-control-rules/). They are the part you control.
+
+### Unauthorized
+
+**Code:** `UNAUTHORIZED` · **HTTP:** 401
+
+**What it means:** Prosopo turned the visitor away before any captcha was issued, for a reason other than one of your
+access control rules.
+
+**What causes it:**
+
 - The visitor's bot score exceeded your site's auto-ban threshold.
-- The request failed a header integrity check, which usually means it did not come from a genuine browser.
-- Domain validation failed in a way that produced no specific error. This is rare, but it surfaces the same message.
+- The request was missing the headers the widget always sends, which usually means it did not come from a genuine
+  browser.
+- The visitor came straight from a Prosopo Protect challenge page, and your site's detection settings block that.
+- An internal failure while checking the site key's domains. This is rare.
 
 **How to fix it:**
 
 1. If you are testing with a script, `curl`, or a headless browser, this is the expected outcome. Automated clients are
    what the block exists to stop, and no configuration change is needed.
-2. Otherwise, check the audit log for your site in the [Prosopo portal](https://portal.prosopo.io). It records which
-   rule fired for each blocked request, which is the fastest way to tell a rule match from an auto-ban. See
+2. Otherwise, check the audit log for your site in the [Prosopo portal](https://portal.prosopo.io). See
    [Audit](/en/advanced/audit/).
-3. If a rule matched, review your [access control rules](/en/advanced/access-control-rules/). They are the part you
-   control.
-4. If no rule explains the block, the auto-ban score threshold on your site key may be set too low. That threshold is
-   not customer-editable, so [contact support](https://discord.com/invite/3nMYAHecZT) to have it reviewed.
-5. Do not reach for the [Safety Threshold](/en/basics/safety-threshold/) here. It is a separate setting that decides
+3. If nothing explains the block, the auto-ban score threshold on your site key may be set too low. That threshold is
+   not customer-editable, so [contact support](https://discord.com/invite/3nMYAHecZT) with the error ID to have it
+   reviewed.
+4. Do not reach for the [Safety Threshold](/en/basics/safety-threshold/) here. It is a separate setting that decides
    whether a visitor is given an image challenge instead of an invisible proof-of-work challenge. It never causes this
    error, so changing it will not unblock anyone.
 
-### Forbidden: `<request id>`
+### Forbidden
 
-**Key:** *(none)* · **HTTP:** 403
+**Code:** `FORBIDDEN`, or a code naming a type of network · **HTTP:** 403
 
-**What it means:** Prosopo's request inspector refused the request before it reached any captcha logic. The trailing
-value is the request ID.
+**What it means:** Prosopo's request inspector refused the request before it reached any captcha logic. If the rule
+that matched names a type of network, the code and message say so instead of `Forbidden`:
+
+| Code | Message |
+| --- | --- |
+| `VPN_BLOCKED` | `Requests from VPN connections are not allowed for this site` |
+| `PROXY_BLOCKED` | `Requests from proxy servers are not allowed for this site` |
+| `TOR_BLOCKED` | `Requests from Tor exit nodes are not allowed for this site` |
+| `DATACENTER_BLOCKED` | `Requests from datacenter IP addresses are not allowed for this site` |
+| `ABUSER_BLOCKED` | `Requests from networks flagged for abuse are not allowed for this site` |
+| `CRAWLER_BLOCKED` | `Requests from known crawlers are not allowed for this site` |
+| `MOBILE_BLOCKED` | `Requests from mobile network connections are not allowed for this site` |
+| `SATELLITE_BLOCKED` | `Requests from satellite connections are not allowed for this site` |
+| `DISALLOWED_WEBVIEW` | `Requests from in-app browsers (WebViews) are not allowed for this site` |
+| `TOO_MANY_LOCALHOST` | `Too many CAPTCHA requests from localhost for this site key` |
+
+The response also carries a request ID in `error.data.requestId`. It is not shown on screen; find it in the
+**Network** tab.
 
 **What causes it:**
 
@@ -305,101 +369,110 @@ value is the request ID.
 
 **How to fix it:**
 
-1. Copy the request ID from the end of the message. It uniquely identifies this request in our logs.
+1. Note the error ID, and the request ID from the **Network** tab if you can get it. The request ID uniquely identifies
+   this request in our logs.
 2. If a block rule matched, retrying will not help: the same request produces the same result every time. The last two
    causes above are not rule matches and can clear on their own, so a retry that succeeds tells you it was one of those.
 3. If you believe a genuine visitor was blocked, [contact support](https://discord.com/invite/3nMYAHecZT) and quote the
    request ID. We can look up the exact rule that fired.
 
+### A widget that stops with no message
+
+Rarely, the widget gets a reply that is neither a challenge nor an error it recognises. It then shows
+[`Cannot load CAPTCHA`](#cannot-load-captcha) straight away and does not retry. Your `error-callback` receives the
+message `Frictionless response missing captchaType; halting captcha mount`. This usually means something between the
+visitor and Prosopo, such as a proxy, rewrote the response. If you see it, [contact support](https://discord.com/invite/3nMYAHecZT).
+
 ## Unexpected errors
 
-A parse error always means something went wrong that should not have. `BadRequest` is a catch-all that covers a few
-routine conditions as well as genuine faults. Either is worth reporting if you see it often.
+`BadRequest` covers a few routine conditions as well as genuine faults. `Internal server error` always means something
+went wrong on Prosopo's side. Either is worth reporting if you see it often.
 
-### Error parsing captcha
+### BadRequest
 
-**Key:** `CAPTCHA.PARSE_ERROR` · **HTTP:** 400
+**Code:** `INVALID_REQUEST` · **HTTP:** 400
 
-**What it means:** Prosopo received a request from the widget that it could not read: a required field was missing,
-or a value was not of the expected shape.
+**What it means:** Prosopo could not accept the request as sent.
 
-Unlike every other error on this page, this one has no readable message. `Error parsing captcha` is its translation
-entry, but the response carries the list of fields that failed validation in place of that string, so what reaches the
-widget is machine output rather than a sentence a visitor can act on:
+When the request had missing or malformed fields, the response lists them in `error.data.issues`, and
+`error.data.issueCount` says how many there were:
 
 ```json
 {
   "error": {
-    "key": "CAPTCHA.PARSE_ERROR",
-    "code": 400,
-    "message": [
-      { "code": "invalid_type", "expected": "string", "path": ["user"], "message": "Required" }
-    ]
+    "code": "INVALID_REQUEST",
+    "errorId": "INVALID_REQUEST:PROV-…",
+    "status": 400,
+    "message": "Invalid request",
+    "data": {
+      "issueCount": 1,
+      "issues": [
+        { "code": "invalid_type", "expected": "string", "path": ["user"], "message": "Required" }
+      ]
+    }
   }
 }
 ```
 
-Identify it by `error.key`, and read `path` on each entry to see which field the widget failed to send.
-
-**What causes it:**
-
-- A modified, out-of-date, or partially loaded copy of the Procaptcha bundle.
-- Something on the page or in the network path altering the widget's requests, such as an aggressive optimisation
-  proxy or a browser extension.
-- A client that is imitating the widget rather than being the widget.
-
-**How to fix it:**
-
-1. Make sure you are loading the Procaptcha bundle from the official URL and are not pinning an old copy.
-2. Hard-refresh (`Ctrl`-`Shift`-`R`) to rule out a stale cached bundle.
-3. Reproduce with browser extensions disabled.
-4. If it persists on a clean, current bundle, [contact support](https://discord.com/invite/3nMYAHecZT).
-
-### BadRequest
-
-**Key:** `API.BAD_REQUEST` · **HTTP:** 400 or 500
-
-**What it means:** A catch-all for a request Prosopo could not fulfil. When it carries a 500 it indicates a
-provider-side failure rather than anything about your request.
+Read `path` on each issue to see which field was wrong.
 
 **What causes it:**
 
 - **A bot-detection token was submitted twice.** Each token is accepted once, so a second request carrying the same one
   is rejected. Usually this means the widget is mounted twice on the same page, or that a request was replayed. Harmless
   as a one-off; a steady stream of it points at a duplicate widget.
+- **A modified, out-of-date, or partially loaded copy of the Procaptcha bundle**, or something on the page or in the
+  network path altering the widget's requests, such as an aggressive optimisation proxy or a browser extension. These
+  produce the list of invalid fields.
+- A client that is imitating the widget rather than being the widget.
 - No dataset was available on the provider that served the request.
-- An internal provider error while building the challenge. This is the 500 case.
+- An internal provider error while deciding which challenge to show.
 - A required request header missing or stripped in transit. Note that a missing `Origin` usually surfaces as
   [`Unauthorized origin URL`](#unauthorized-origin-url) instead, because domain validation runs first.
 
 **How to fix it:**
 
-1. Refresh the page. The widget does not retry this error on its own, but provider-side failures are typically
-   short-lived and a fresh attempt usually goes through.
+1. Refresh the page. Provider-side failures are typically short-lived and a fresh attempt usually goes through.
 2. Check that your page renders the widget exactly once. Two widget elements on one page, or a component that unmounts
    and remounts, will each ask for their own challenge, and the second request can be rejected.
-3. If it is consistent and reproducible, [contact support](https://discord.com/invite/3nMYAHecZT) with the URL and the
-   time of the failure.
+3. Make sure you are loading the Procaptcha bundle from the official URL and are not pinning an old copy. Hard-refresh
+   (`Ctrl`-`Shift`-`R`) to rule out a stale cached bundle, and try with browser extensions disabled.
+4. If it is consistent and reproducible, [contact support](https://discord.com/invite/3nMYAHecZT) with the error ID,
+   the URL and the time of the failure.
+
+### Internal server error
+
+**Code:** `BACKEND_ERROR` · **HTTP:** 500
+
+**What it means:** Something failed inside Prosopo while handling the request. The response carries only the code and
+the error ID; the details stay in our logs.
+
+**How to fix it:**
+
+1. Refresh the page. These are usually short-lived. While loading a challenge, the widget retries on another provider
+   by itself and only shows [`Cannot load CAPTCHA`](#cannot-load-captcha) if every attempt fails.
+2. If it keeps happening, [contact support](https://discord.com/invite/3nMYAHecZT) with the error ID and the time of
+   the failure.
 
 ## Errors that stay in the console
 
 Not every Procaptcha error is displayed. Some are written to the browser console instead, so a visitor reporting "the
 captcha just doesn't appear" may be hitting one of these. Check the console before assuming a network problem.
 
-| Console message | Key | Meaning |
+| Console message | Code | Meaning |
 | --- | --- | --- |
 | `No site key found` | *(none)* | The widget element has no `data-sitekey` attribute at all. Add one. |
 | `No Procaptcha containers found for execution` | *(none)* | `execute()` was called but no element with the `procaptcha` class exists on the page. |
-| `SITE KEY missing` | `GENERAL.SITE_KEY_MISSING` | A widget mounted directly in React started with no site key. Same fix. |
-| `No captchas returned from provider` | `DEVELOPER.PROVIDER_NO_CAPTCHA` | The provider returned an empty challenge. The widget retries automatically. |
+| `SITE KEY missing` | `SITE_KEY_MISSING` | A widget mounted directly in React started with no site key. Same fix. |
+| `No captchas returned from provider` | `RECORD_NOT_FOUND` | The provider returned an empty challenge. The widget retries automatically. |
 
 The first two stop the widget before it does anything at all: nothing is rendered and nothing is retried. The other two
 are thrown inside a retry loop, so they are logged once per attempt. `SITE KEY missing` is the one that does not stay in
 the console for good: once five attempts have failed, the widget gives up and shows
 [`Cannot load CAPTCHA`](#cannot-load-captcha).
 
-Separately, a visitor who fails a challenge is not shown an error at all. The widget simply resets so they can try
-again. Nothing is broken in that case.
+Separately, a visitor who fails a challenge is not shown an error. They see the notice `You answered one or more
+captchas incorrectly. Please try again` and the widget resets so they can try again. Nothing is broken in that case.
 
 ## Still stuck?
 

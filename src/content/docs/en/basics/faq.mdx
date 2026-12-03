@@ -29,8 +29,9 @@ for in your [portal settings](https://portal.prosopo.io).
 See [Incorrect CAPTCHA type](/en/basics/error-reference/#incorrect-captcha-type).
 
 ### What does `No session found` mean?
-The challenge session expired or had already been used. The widget resets itself after about 10 seconds, or you can
-refresh the page. See [No session found](/en/basics/error-reference/#no-session-found).
+The challenge session expired or had already been used. Visitors no longer see this message: the widget stays in its
+loading state and starts a fresh session on its own. Your `error-callback` still receives it with the code
+`NO_SESSION_FOUND`. See [No session found](/en/basics/error-reference/#no-session-found).
 
 ### How do I test my integration without solving a CAPTCHA?
 Use one of the [reserved test site keys](/en/basics/test-keys/). One always passes and one always fails, so your tests
@@ -41,12 +42,11 @@ No. Requests made with the [reserved test site keys](/en/basics/test-keys/) are 
 your plan's quota. A site key you create yourself for a staging or test environment is an ordinary site key, and its
 verifications **are** included in your billable usage.
 
-### What does `CAPTCHA.PARSE_ERROR` mean?
-Prosopo received a request from the widget it could not read, usually from a stale or modified copy of the Procaptcha
-bundle. Hard-refresh and make sure you are loading the official bundle. This one has no readable message of its own —
-its translation entry is `Error parsing captcha`, but the response carries a list of the invalid fields instead, so
-look for the key rather than a sentence.
-See [Error parsing captcha](/en/basics/error-reference/#error-parsing-captcha).
+### What does `INVALID_REQUEST` mean?
+Prosopo received a request it could not accept, shown on screen as `BadRequest`. When the widget sent fields Prosopo
+could not read, usually from a stale or modified copy of the Procaptcha bundle, the response lists the invalid fields
+in `error.data.issues`. Hard-refresh and make sure you are loading the official bundle.
+See [BadRequest](/en/basics/error-reference/#badrequest).
 
 ### The widget doesn't appear at all, and there is no error message.
 Some failures are written only to the browser console rather than being displayed. Open developer tools and check the

@@ -93,11 +93,11 @@ Patterns are validated when saved:
 
 ### Spam email domain list
 
-Toggle **Spam email domain checking** (`spamEmailDomainCheckEnabled`) on to block signups from known disposable and throwaway email providers — `tempmail.*`, `guerrillamail.*`, `mailinator.*` and the thousands of recycled variants spammers cycle through.
+Turn on the **Spam email domain check** card (`spamEmailDomainCheckEnabled`) to block signups from known disposable and throwaway email providers — `tempmail.*`, `guerrillamail.*`, `mailinator.*` and the thousands of recycled variants spammers cycle through.
 
 The check goes beyond matching the address's domain directly: Prosopo also follows the domain through any HTTP redirect, CNAME alias and MX record, so newly-registered throwaway domains can't bypass the list by simply pointing at a known disposable backend.
 
-The blocklist is maintained and refreshed for you — there's nothing to configure beyond the toggle. Rejected requests come back with status `API.SPAM_EMAIL_DOMAIN`.
+The blocklist is maintained and refreshed for you. The only setting is the card's own toggle, which works whether or not **Enable Spam Filter** is on. Rejected requests come back with reason `API.SPAM_EMAIL_DOMAIN`.
 
 #### Standalone endpoint
 
@@ -124,13 +124,14 @@ Available to sites with the domain check enabled, and rate-limited per site key.
 
 ## Evaluation order
 
-When the email filter is enabled and an email is provided, the verification endpoint evaluates the email in this order:
+When an email is provided, the verification endpoint evaluates it in this order:
 
-1. **Email validity** — malformed addresses are rejected immediately.
-2. **Maximum dots** — if configured, checked first.
-3. **Default patterns** — if enabled, evaluated next.
-4. **Custom regex blocklist** — each pattern is tested in order; first match wins.
-5. **Spam-email-domain list** — if enabled, the domain (and any redirect, CNAME or MX it points at) is checked against the maintained blocklist.
+1. **Spam-email-domain list** — if **Spam email domain check** is on, the domain (and any redirect, CNAME or MX it points at) is checked against the maintained blocklist.
+2. **Email validity** — if the email pattern rules are on, malformed addresses are rejected.
+3. **Maximum dots** — if configured.
+4. **Default patterns** — if enabled.
+5. **Custom regex blocklist** — each pattern is tested in order; first match wins.
+6. **Maximum submissions per email address** — if configured, the address is rejected once it has already been used for that many stored, server-checked CAPTCHA submissions on the site.
 
 Evaluation stops at the first match. The rejection reason is recorded for audit purposes.
 
@@ -144,6 +145,7 @@ Email filter rules are configured in the [Prosopo Portal](https://portal.prosopo
 4. **Apply curated default patterns** — toggle
 5. **Normalise Gmail addresses before matching** — toggle
 6. **Custom regex blocklist** — add/remove patterns with validation
+7. **Maximum submissions per email address** — numeric input; leave blank to disable. It only counts submissions stored with `storeMetadata` on.
 
 All changes are saved together via the **Save All Changes** button.
 
@@ -153,17 +155,19 @@ When an email rule blocks a request, the verification endpoint returns:
 
 ```json
 {
+    "status": "ok",
     "verified": false,
-    "status": "API.SPAM_EMAIL_RULE"
+    "reason": "API.SPAM_EMAIL_RULE"
 }
 ```
 
-Possible status codes:
+The block code is in `reason`, which is not returned on the Free tier. Possible values:
 
-| Status | Meaning |
+| Reason | Meaning |
 |--------|---------|
-| `API.SPAM_EMAIL_RULE` | Email matched a custom regex pattern |
+| `API.SPAM_EMAIL_RULE` | Email is invalid, has too many dots, or matched a default or custom pattern |
 | `API.SPAM_EMAIL_DOMAIN` | Email domain is on the known-spam list |
+| `API.SPAM_EMAIL_COUNT_EXCEEDED` | Email has reached the **Maximum submissions per email address** |
 
 ## Use cases
 
@@ -180,7 +184,7 @@ A single Gmail account can generate thousands of apparent email addresses using 
 
 To block known throwaway email services:
 
-1. Enable **Spam email domain checking** (uses the maintained domain list)
+1. Turn on **Spam email domain check** (uses the maintained domain list)
 2. Optionally add custom patterns for domains not yet on the list:
    ```
    @(tempmail|throwaway|guerrillamail)\.
@@ -191,7 +195,7 @@ To block known throwaway email services:
 If you see abuse from specific patterns unique to your service:
 
 1. Add targeted custom regex patterns
-2. Monitor the `API.SPAM_EMAIL_RULE` status in your verification responses
+2. Monitor the `API.SPAM_EMAIL_RULE` reason in your verification responses
 3. Adjust patterns based on what you observe
 
 ## Availability

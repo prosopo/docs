@@ -29,8 +29,8 @@ The site is built with [Starlight](https://starlight.astro.build/). `pnpm run bu
 ## CI and deploys
 
 - `.github/workflows/ci.yml` runs on every PR: it builds the site, checks every internal link in the build, lints the code (only when code or `package.json` changed) and lints the workflows. The build, lint and PR checks come from the shared stage workflows in [prosopo/github_actions](https://github.com/prosopo/github_actions).
-- Netlify deploys the site from its git integration (`netlify.toml`); no workflow deploys it.
-- `release.yml` cuts a GitHub release on a push to `main` or `staging`.
+- `release.yml` runs on a push to `main` or `staging`: it builds the site, uploads it to Bunny storage (`scripts/deploy-bunny`), purges the CDN cache and cuts a GitHub release. `main` serves https://docs.prosopo.io, `staging` serves https://staging.docs.prosopo.io.
+- Redirects and cache headers are edge rules on the Bunny pull zones (`docs-production`, `docs-staging`), not files in this repo.
 
 ## Help out
 

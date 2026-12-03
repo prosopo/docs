@@ -1,7 +1,7 @@
 # Release entry point: on a push to the default branch or staging, builds the
-# site and cuts a GitHub release named after package.json's version (staging
-# gets a rolling staging-release prerelease). The site itself is deployed by
-# Netlify's git integration (netlify.toml), not here; CI is ci.yml. Follow the
+# site, deploys it to Bunny (main -> docs.prosopo.io, staging ->
+# staging.docs.prosopo.io) and cuts a GitHub release named after package.json's
+# version (staging gets a rolling staging-release prerelease). CI is ci.yml. Follow the
 # existing layout and conventions; a new workflow, new stage or structural
 # change needs a written justification in the PR description and review by the
 # .github/ code owners.
@@ -20,7 +20,8 @@ on:
 
 concurrency:
     group: ${{ inputs.concurrency-key || format('release-{0}', github.ref) }}
-    cancel-in-progress: true
+    # Queue rather than cancel: a cancelled deploy can stop between upload and purge.
+    cancel-in-progress: false
 
 permissions:
     contents: read
@@ -45,6 +46,8 @@ jobs:
     release:
         runs-on: ubuntu-latest
         timeout-minutes: 45
+        # Each environment holds its own Bunny zone vars and storage password.
+        environment: ${{ github.ref_name == github.event.repository.default_branch && 'production' || 'staging' }}
         env:
             # The bot, not GITHUB_TOKEN: GitHub starts no workflows from a tag
             # or release that GITHUB_TOKEN creates, so release events would be lost.
@@ -106,6 +109,20 @@ jobs:
             - name: Build
               timeout-minutes: 30
               run: timeout 29m pnpm run build
+
+            - name: Test the deploy script
+              timeout-minutes: 2
+              run: timeout 60 pnpm run test:deploy
+
+            - name: Deploy to Bunny
+              if: ${{ !env.ACT }}
+              timeout-minutes: 15
+              env:
+                  BUNNY_STORAGE_ZONE: ${{ vars.BUNNY_DOCS_STORAGE_ZONE }}
+                  BUNNY_PULL_ZONE_ID: ${{ vars.BUNNY_DOCS_PULL_ZONE_ID }}
+                  BUNNY_STORAGE_PASSWORD: ${{ secrets.BUNNY_DOCS_STORAGE_PASSWORD }}
+                  BUNNY_API_KEY: ${{ secrets.BUNNY_ACCESS_KEY }}
+              run: timeout 14m node scripts/deploy-bunny/main.mjs --dir dist
 
             # Under act (local runs) the release steps only print what they would do.
             - name: Show release target

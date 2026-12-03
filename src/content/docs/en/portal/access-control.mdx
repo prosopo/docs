@@ -4,11 +4,17 @@ description: Rules that allow, block or challenge requests.
 i18nReady: true
 ---
 
-**Access Control** manages security rules for the selected site. It has two kinds of rule:
+**Access control** manages your account's security rules. First choose the product:
 
-- **Procaptcha Rules** apply to CAPTCHA requests. Click **Create Procaptcha Rule**.
-- **Protect Rules** apply to traffic through [Prosopo Protect](/en/portal/protect/). Click **Create Protect Rule**.
+- **Procaptcha**: rules applied when a CAPTCHA is shown.
+- **Protect**: rules at your site's edge, checked on every request through [Prosopo Protect](/en/portal/protect/). This choice only appears when Protect is enabled.
 
-Rule types include **Geo Blocking**, **OS Restriction**, **Browser Restriction** and **Header Restriction**. Users with the Viewer role see **Permission denied** when they try to change rules.
+Then choose **Rules** to list the rules in force, or **Add rules** to create new ones.
+
+The Procaptcha editor has the tabs **Create rule**, **Geo blocking**, **OS restriction**, **Browser restriction**, **Header restriction** and **Bypass keys**. A Procaptcha rule applies to every site on the account unless you pick sites under **Sites**.
+
+**Protect** → **Rules** also holds **Partner API keys**, which let a partner's server call your API without a Protect session. See [Partner API keys](/en/advanced/api-keys/#partner-api-keys).
+
+Users with the Viewer role can see the rules but not change them, so **Add rules** is not shown to them. Accounts without the Access Rules feature see **Permission denied**.
 
 See [Access control rules](/en/advanced/access-control-rules/) and [Geo-blocking](/en/advanced/geo-blocking/).

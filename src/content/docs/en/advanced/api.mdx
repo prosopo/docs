@@ -36,7 +36,7 @@ curl -X POST https://api.prosopo.io/sites/get \
 
 A call succeeds only if all of the following hold:
 
-- The **API** feature is enabled on your account. It is off by default — contact support to have it turned on.
+- The **API** feature is enabled on your account. It comes with the Enterprise plan; on other plans, contact support to have it turned on.
 - The feature the endpoint belongs to (Sites, Access Rules, Traffic, …) is enabled on your account.
 - The key carries the permission listed against that endpoint below.
 - The key has not expired, if it was created with an expiry.
@@ -62,18 +62,29 @@ Send `POST` with a JSON body unless the table says otherwise (`application/x-www
 Errors come back as:
 
 ```json
-{ "error": { "code": 403, "message": "Insufficient permissions", "key": "API.INSUFFICIENT_PERMISSIONS" } }
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "errorId": "FORBIDDEN:AWS-18",
+    "status": 403,
+    "message": "Insufficient permissions to perform this action"
+  }
+}
 ```
 
 | Status | When |
 |---|---|
 | `400` | Body missing, unparsable, or failing schema validation |
 | `401` | `Authorization` header missing, malformed, or the key has expired |
-| `403` | Key lacks the permission, the feature is not enabled on the account, the account is disabled, or a write was attempted on an account that still owes a payment method |
+| `402` | A write was attempted on an account that still owes a payment method (`PAYMENT_METHOD_REQUIRED`) |
+| `403` | Key lacks the permission, the feature is not enabled on the account, or the account is disabled |
 | `404` | Account, site key or Protect instance not found |
+| `429` | Too many [Protect data requests](#reading-protect-data); wait for the number of seconds in the `Retry-After` header |
 | `500` | Unhandled server error |
 
-The `key` is stable and never translated, so log that rather than the message. Errors the widget itself
+`code` and `errorId` are stable and never translated, so log those rather than the message. `errorId` also
+points to the exact place the error was raised, so quote it when you contact support. Some errors carry no
+`message`. Errors the widget itself
 shows visitors are listed in the [Error Reference](/en/basics/error-reference/).
 
 ## Sites
@@ -106,8 +117,10 @@ On create:
 - `name` must be alphanumeric with hyphens and underscores, and unique within your account.
 - The site key and secret key are generated for you; you cannot choose them.
 - Domains are normalised before they are stored: lowercased, with `http(s)://`, a leading `www.` and any
-  trailing slash stripped. Subdomain wildcards such as `*.example.com` are accepted; a bare `*` is not.
-- The number of non-localhost domains a site may carry is capped by your plan — one on the free tier.
+  trailing slash stripped. A domain containing `*`, such as `*.example.com` or a bare `*`, is rejected.
+- The number of domains is capped per account by your plan: 3 on Free and 50 on Professional. The cap counts
+  registrable domains, so `example.com`, `www.example.com` and `dev.example.com` count once, and `localhost`
+  and other local-only hosts are free.
 - Delete deactivates the site rather than erasing it, and the last remaining site cannot be deactivated.
 
 New and changed sites are pushed to the CAPTCHA providers asynchronously, so allow a short delay before
@@ -124,7 +137,8 @@ Requires the **Access Rules** feature. The concepts (fields, operators, policies
 | Endpoint | Permission | Body | Returns |
 |---|---|---|---|
 | `POST /access-control/get` | `getRules` | `{ page?, limit?, ruleGroupId?, sortBy?, sortOrder? }` | `{ rules, ruleCount, ruleGroupsAndCounts, page, pages }` |
-| `POST /access-control/create` | `createRule` | `{ rule }` | `{ status: "Added new rule" }` |
+| `POST /access-control/create` | `createRule` | `{ rule, siteKeys? }` | `{ status: "Added new rule" }` |
+| `POST /access-control/group/create` | `createRuleGroup` | `{ rule, conditionSets, ruleGroupId? }` | `{ status: "Added rule group", ruleGroupId, ruleCount }` |
 | `POST /access-control/delete` | `deleteRule` | `{ userScopeHash }` | `{ status: "Deleted rule" }` |
 | `POST /access-control/group/delete` | `deleteRuleGroup` | `{ ruleGroupId }` | `{ status: "Group removal pending. Job ID: …" }` |
 
@@ -155,14 +169,18 @@ curl -X POST https://api.prosopo.io/access-control/create \
   `restrict` rule may also carry `captchaType`, `solvedImagesCount`, `imageThreshold`, `powDifficulty`,
   `unsolvedImagesCount`, `frictionlessScore` or `deferToVerify`. A `block` rule must not set `captchaType`
   or `solvedImagesCount` — those are rejected, because a block applies to every CAPTCHA type.
-- `conditions` are ANDed. `field` is one of `ip`, `ipMask`, `userId`, `ja4Hash`, `userAgent`, `countryCode`,
-  `asn`, `bypassKeyHash`; `operator` must be `equals` — any other operator is dropped silently.
+- `conditions` are ANDed. `field` names what to match, including `ip`, `ipMask`, `userId`, `ja4Hash`,
+  `userAgent`, `countryCode`, `asn`, `os`, `browser`, `headersHash` and `bypassKeyHash`. `operator` must be
+  `equals`, and is `equals` if you leave it out; any other operator is rejected with `400`.
 - `bypassKeyHash` is the lowercase hex SHA-256 of a [bypass key](/en/advanced/bypass-keys/). Send the hash, never
   the key: a value that is not a 64-character hex string is rejected. Pair it with `type: "allow"` and a
   `clientId` naming the site the key is for.
 - **`expiry` defaults to one hour from creation if you omit it.** Set it explicitly for anything long-lived.
 - `ruleGroupId` is a free-form string; group deletion removes every rule sharing it, asynchronously via a job.
-- Rules apply account-wide, across every site key, and are pushed to the providers asynchronously.
+- A rule applies to every site on the account unless you limit it. On `/access-control/create`, send
+  `siteKeys` (an array of your site keys) to add a copy of the rule for each of those sites, or set `clientId`
+  on the rule to a single site key. A site key you do not own is a `404`. Rules are pushed to the providers
+  asynchronously.
 
 To delete a single rule you need its `userScopeHash`, which is returned by `/access-control/get`. Each rule
 comes back with its `conditions` rebuilt, so a read round-trips into the shape `create` accepts.
@@ -171,21 +189,51 @@ comes back with its `conditions` rebuilt, so a read round-trips into the shape `
 
 Pull the numbers behind the portal's charts into your own dashboards or billing reconciliation.
 
-Requires the **Traffic** feature and the `getTraffic` permission.
+Requires the **Traffic** feature and the permission listed against each endpoint.
 
-| Endpoint | Body | Returns |
-|---|---|---|
-| `POST /gettrafficdata` | `{ token, accountId, siteKeys?, startDate?, endDate?, month?, year? }` | Array of per-period count rows |
-| `POST /getlivesessions` | `{ token, accountId, siteKey, windowMinutes?, bucketSeconds? }` | `{ points, windowMinutes, bucketSeconds, uniqueIps, topIps }` |
+| Endpoint | Permission | Body | Returns |
+|---|---|---|---|
+| `POST /gettrafficdata` | `getTraffic` | `{ token, accountId, siteKeys?, startDate?, endDate?, month?, year?, domain?, bucket? }` | Array of per-period count rows |
+| `POST /getlivesessions` | `getLiveSessions` | `{ token, accountId, siteKeys, windowMinutes?, bucketSeconds?, topIpsLimit?, range? }` | `{ points, windowMinutes, bucketSeconds, uniqueIps, topIps }` |
 
 - `token` and `accountId` are required by the schema but ignored — the account comes from your API key.
   Send any non-empty string.
 - `/gettrafficdata` takes either an ISO `startDate`/`endDate` pair or a `month` (1–12) and `year`, defaulting
   to the current month. Omit `siteKeys` for every site on the account; naming a site key you do not own is a
-  `404`. Ranges longer than seven days are aggregated per day rather than per hour.
-- `/getlivesessions` reads raw sessions, so it is capped: `windowMinutes` 5–360 (default 60) and
-  `bucketSeconds` 30–3600 (default 60). `points` only contains buckets that saw traffic — gap-fill client-side.
-  `topIps` is annotated with country, ASN and VPN/proxy/datacenter flags on Professional and Enterprise plans.
+  `404`. `domain` narrows the counts to requests from that domain and its subdomains.
+- `/gettrafficdata` returns hourly rows by default; ranges longer than seven days are aggregated per day. Send
+  `bucket: "5_minute"` for 5-minute rows instead. They are kept for 7 days and are not split by domain, so
+  `bucket: "5_minute"` with a `domain` is an error.
+- `/getlivesessions` reads raw sessions for one or more of your site keys. `siteKeys` is required; naming one you
+  do not own is a `404`. It covers the last `windowMinutes` (5–360, default 60) in `bucketSeconds` buckets
+  (30–3600, default 60). `points` only contains buckets that saw traffic, so gap-fill client-side. Each point
+  counts `pow`, `image`, `puzzle`, `iconOrder`, `audio`, `blocked` and `frictionless` (sessions that were
+  never shown a challenge) sessions.
+
+### Top IPs
+
+The portal's Top IPs report is `/getlivesessions`: `topIps` lists the IP addresses with the most sessions in
+the period, busiest first, and `uniqueIps` is how many distinct IPs there were in total.
+
+- `topIpsLimit` sets how many IPs come back, 1–500 (default 10).
+- Each entry has `ip`, `total` (sessions), `blocked` and `challenged` (sessions given a CAPTCHA). On
+  Professional and Enterprise plans it also has `countryCode`, `asn`, `asnName`, `isVpn`, `isTor`, `isProxy`,
+  `isDatacenter` and `isAbuser`.
+- To look at a fixed period instead of the last `windowMinutes`, send `range: { from, to }` as ISO
+  timestamps. `from` is included and `to` is not, and a range can cover at most 6 hours.
+
+```bash
+curl -X POST https://api.prosopo.io/getlivesessions \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "token": "-",
+    "accountId": "-",
+    "siteKeys": ["YOUR_SITE_KEY"],
+    "topIpsLimit": 50,
+    "range": { "from": "2026-11-18T12:00:00Z", "to": "2026-11-18T13:00:00Z" }
+  }'
+```
 
 ## Audit records
 
@@ -198,16 +246,19 @@ Requires the **Search Captcha Records** feature and the `searchCaptchaRecords` p
 |---|---|---|
 | `POST /audit/searchcaptcharecords` | `{ siteKey?, captchaType?, searchCriteria?, startDate?, endDate?, pagination? }` | `{ records, total, totalIsExact?, limit, hasMore, lastId?, lastTimestamp? }` |
 
-- `captchaType` is `pow`, `image`, `puzzle`, `all` (default) or `blocked` — the last covers requests stopped
-  before a CAPTCHA was chosen, which exist only as sessions.
+- `captchaType` is `pow`, `image`, `puzzle`, `iconOrder`, `audio`, `all` (default), `blocked` or
+  `unattempted`. `blocked` covers requests stopped before a CAPTCHA was chosen, which exist only as sessions.
+  `unattempted` covers sessions that were served a CAPTCHA, or let through without one, and never submitted
+  anything.
 - `startDate` / `endDate` are epoch milliseconds. They default to the last seven days, and are clamped to a
   30-day lookback — an older `startDate` is silently pulled forward rather than rejected.
 - Omit `siteKey` to search every site on the account; naming one you do not own is a `404`.
 - `pagination` is `{ limit, lastId?, lastTimestamp? }`, `limit` 1–100 (default 20). Page forward by feeding
   the `lastId` and `lastTimestamp` from the previous response back in.
-- `searchCriteria` narrows on `ip`, `ja4`, `userAgent`, `userAccount`, `countryCode`, `deviceType`, `vpn`,
-  `webView`, `iFrame`, `status`, `selectionReason`, `resultReason`, `accessRule`, `policyType`,
-  `triggeredDetectors` or a `freeText` substring across the displayable fields.
+- `searchCriteria` narrows on `ip`, `ja4`, `userAgent`, `userAccount`, `sessionId`, `jti` (the Protect
+  session), `domain`, `countryCode`, `deviceType`, `platforms`, `vpn`, `webView`, `iFrame`, `status`,
+  `selectionReason`, `resultReason`, `accessRule`, `policyType`, `triggeredDetectors` or a `freeText` substring
+  across the displayable fields.
 - `total` is capped server-side; when `totalIsExact` is `false` the real total is higher.
 
 ## Team members
@@ -224,17 +275,17 @@ Requires the **Users** feature.
 | `POST /users/delete` | `deleteUser` | `{ email }` | `{ success, deletedUserEmail }` |
 
 `role` and `userType` are `admin` or `viewer`. The account owner cannot be created, changed or removed
-through the API, and the last remaining user cannot be deleted.
+through the API. An API key can delete viewers but not admins, and the last remaining user cannot be deleted.
 
 ## API keys
 
 Rotate credentials on a schedule from CI.
 
-Requires the **API** feature.
+Requires the **API** feature. Listing keys is only possible in the portal: API keys cannot call
+`/api-keys/get`.
 
 | Endpoint | Permission | Body | Returns |
 |---|---|---|---|
-| `POST /api-keys/get` | `getApiKeys` | `{}` | Array of keys, each including its token |
 | `POST /api-keys/create` | `createApiKey` | `{ name, permissions, expiresIn? }` | The created key, including its token |
 | `POST /api-keys/delete` | `deleteApiKey` | `{ apiKeyId }` | `{ success: true }` |
 
@@ -255,52 +306,115 @@ Every feature named must be enabled on the account, and at least one permission 
 call is rejected. Deleting a key invalidates it immediately. See [API Keys](/en/advanced/api-keys/) for the
 full permission list.
 
+## Reports
+
+Tell Prosopo about a bad actor your own systems found, and read the Bot Pressure Report for a site.
+
+| Endpoint | Permission | Body | Returns |
+|---|---|---|---|
+| `POST /reports/create` | `createReport` | `{ ip?, userAccount?, comment?, score? }` | `{ id, kind }` |
+| `POST /reports/bot-pressure` | `getBotPressureReport` | `{ siteKey }` | The site's 30-day Bot Pressure Report |
+
+- `/reports/create` requires the **Access Rules** feature. A report names an `ip`, a `userAccount`, or both.
+  `score` runs from `0` (unsure) to `1` (certain) that this is a bad actor. A body that does not match this
+  shape is still stored, as plain text, and comes back with `kind: "plaintext"` instead of `"structured"`.
+- `/reports/bot-pressure` covers the bot traffic Procaptcha stopped on that site over the last 30 days. Naming
+  a site key you do not own is a `404`.
+
 ## Prosopo Protect
 
 Configure and observe edge protection: manage instances, read the verdict log and maintain the edge access
 rules. See [Prosopo Protect](/en/protect-edge/) for what the product does.
 
-Requires the **Protect** feature. Every endpoint in the first table takes the `updateProtectSettings`
-permission.
+Requires the **Protect** feature. Each endpoint has its own permission, listed against it, so a key can be
+limited to reading verdicts, say, without being able to change an instance or block a session. In the portal's
+Create API Key dialog the Protect permissions are grouped, and each group can be selected at once.
 
-| Endpoint | Body | Purpose |
-|---|---|---|
-| `POST /protect/instances` | `{}` | List instances |
-| `POST /protect/instances/create` | `{ name, cname, globalSiteKey, ipCategoryRules, … }` | Create an instance |
-| `POST /protect/instances/update` | `{ id, … }` | Update an instance |
-| `POST /protect/instances/delete` | `{ id }` | Delete an instance |
-| `POST /protect/client-jwt/generate` | `{ protectInstanceId, expiresInWeeks }` | Issue the JWT the edge worker authenticates with (`0` weeks = effectively unlimited) |
-| `POST /protect/verdicts` | `{ siteKey?, since?, until?, limit?, offset?, decision?, sources?, firedRules?, asn?, deviceType?, requestPath?, minRulesFired? }` | Page the verdict log |
-| `POST /protect/verdicts/search` | `{ ip?, jti?, asn?, siteKey? }` | Find verdicts for one client |
-| `POST /protect/verdicts/distinct-sources` | `{ since, until?, siteKey? }` | Distinct verdict sources in a window |
-| `POST /protect/verdicts/distinct-fired-rules` | `{ since, until?, siteKey? }` | Distinct fired rule ids in a window |
-| `POST /protect/risk-history` | `{ jti, siteKey? }` | Risk score history for one session |
-| `POST /protect/session-telemetry` | `{ jti, siteKey? }` | Telemetry for one session |
-| `POST /protect/traffic-summary` | `{ siteKey?, since?, bucket?, source? }` | Bucketed traffic totals |
-| `POST /protect/traffic-by-dimension` | `{ groupBy, siteKey?, since?, until?, bucket?, topN?, … }` | Time series split by `decision`, `source`, `country`, `asn`, `ip_category`, `ja4`, `user_agent`, `request_path`, `fired_rule`, `device_type`, `enforcement_policy` or `none` |
-| `POST /protect/access-rules` | `{ siteKey? }` | List edge access rules |
-| `POST /protect/access-rules/create` | `{ rules: [{ type, value, verdict }] }` | Add edge access rules |
-| `POST /protect/access-rules/delete` | `{ conditions: [{ type, value }] }` | Remove edge access rules |
+| Endpoint | Permission | Body | Purpose |
+|---|---|---|---|
+| `POST /protect/instances` | `getProtectInstances` | `{}` | List instances |
+| `POST /protect/instances/create` | `createProtectInstance` | `{ name, cname, globalSiteKey, ipCategoryRules, … }` | Create an instance |
+| `POST /protect/instances/update` | `updateProtectInstance` | `{ id, … }` | Update an instance |
+| `POST /protect/instances/delete` | `deleteProtectInstance` | `{ id }` | Delete an instance |
+| `POST /protect/client-jwt/generate` | `generateProtectClientJwt` | `{ protectInstanceId, expiresInWeeks }` | Issue the JWT the edge worker authenticates with (`0` weeks = effectively unlimited) |
+| `POST /protect/verdicts` | `getProtectVerdicts` | `{ siteKey?, since?, until?, limit?, offset?, decision?, sources?, firedRules?, asn?, deviceType?, requestPath?, minRulesFired? }` | Page the verdict log |
+| `POST /protect/verdicts/search` | `searchProtectVerdicts` | `{ ip?, jti?, asn?, siteKey? }` | Find verdicts for one client |
+| `POST /protect/verdicts/distinct-sources` | `getDistinctVerdictSources` | `{ since, until?, siteKey? }` | Distinct verdict sources in a window |
+| `POST /protect/verdicts/distinct-fired-rules` | `getDistinctVerdictFiredRules` | `{ since, until?, siteKey? }` | Distinct fired rule ids in a window |
+| `POST /protect/risk-history` | `getProtectRiskHistory` | `{ jti, siteKey? }` | Risk score history for one session |
+| `POST /protect/session-telemetry` | `getProtectSessionTelemetry` | `{ jti, siteKey? }` | Telemetry for one session |
+| `POST /protect/sessions/block` | `blockProtectSession` | `{ jti, hours, reason?, siteKey? }` | Block one session |
+| `POST /protect/sessions/unblock` | `unblockProtectSession` | `{ jti, siteKey? }` | Lift a session block |
+| `POST /protect/traffic-summary` | `getProtectTrafficSummary` | `{ siteKey?, since?, bucket?, source? }` | Bucketed traffic totals |
+| `POST /protect/traffic-by-dimension` | `getProtectTrafficByDimension` | `{ groupBy, siteKey?, since?, until?, bucket?, topN?, … }` | Time series split by `decision`, `source`, `country`, `asn`, `ip_category`, `ja4`, `user_agent`, `request_path`, `fired_rule`, `device_type`, `enforcement_policy` or `none` |
+| `POST /protect/traffic-report` | `getProtectTrafficReport` | `{ siteKey?, since?, until?, bucket?, endpoints? }` | The portal's traffic report |
+| `POST /protect/traffic-endpoints` | `getProtectTrafficEndpoints` | `{ siteKey?, since?, until?, bucket?, endpoints? }` | Traffic per protected endpoint |
+| `POST /protect/challenge-outcomes` | `getProtectChallengeOutcomes` | `{ siteKey?, since?, until?, bucket?, endpoints? }` | How challenged visitors got on |
+| `POST /protect/access-rules` | `getProtectAccessRules` | `{ siteKey? }` | List edge access rules |
+| `POST /protect/access-rules/create` | `createProtectAccessRule` | `{ rules: [{ type, value, verdict, description?, expiresAt? }] }` | Add edge access rules |
+| `POST /protect/access-rules/delete` | `deleteProtectAccessRule` | `{ conditions: [{ type, value }] }` | Remove edge access rules |
+| `POST /protect/partner-keys` | `getProtectPartnerKeys` | `{ siteKey? }` | List [partner API keys](/en/advanced/api-keys/#partner-api-keys), without the keys themselves |
+| `POST /protect/partner-keys/create` | `createProtectPartnerKey` | `{ name, paths, rateLimit, rateWindowSecs, allowedNetworks?, siteKey? }` | Issue a partner API key. The response holds the key, once. |
+| `POST /protect/partner-keys/revoke` | `revokeProtectPartnerKey` | `{ id, siteKey? }` | Revoke a partner API key |
 
-- Omit `siteKey` and the endpoint uses your account's active instance; with no matching instance the response
-  is `404` with `{ "error": "No active protect instance found" }`.
+- Omit `siteKey` and the endpoint uses your account's active instance. With no matching instance the response
+  is `404`, in the usual error shape, with code `PROTECT_INSTANCE_NOT_FOUND`.
 - Edge rule `verdict` is `allow`, `challenge` or `block`, and `type` is one of the fields Protect matches on:
-  `ip`, `ipMask`, `ja4Hash`, `userAgent`, `countryCode` or `asn`.
+  `ip`, `ipMask`, `ja4Hash`, `userAgent`, `countryCode`, `asn` or `attestationKey`. An `attestationKey` value
+  is `<source>:<key>`, where source is `ios_attest`, `android_key_attest` or `android_integrity`.
+- An edge rule may also carry a `description` (up to 500 characters) and an `expiresAt`, in Unix milliseconds,
+  which must be in the future.
 - The read endpoints proxy the verdict-log service and return its payload unchanged.
+
+### Reading Protect data
+
+Seven of the read endpoints also answer `GET`, so a dashboard, SIEM or script can pull verdicts, sessions and
+traffic with a plain URL. Each takes the same permission as its `POST` form.
+
+| Endpoint | Permission | Query parameters |
+|---|---|---|
+| `GET /protect/verdicts` | `getProtectVerdicts` | `siteKey`, `since`, `until`, `limit` (1–500), `offset`, `decision`, `sources`, `firedRules`, `endpoints`, `countries`, `platforms`, `asn`, `deviceType`, `requestPath`, `minRulesFired`, `population` |
+| `GET /protect/verdicts/search` | `searchProtectVerdicts` | `ip`, `jti`, `asn`, `siteKey`, `limit` |
+| `GET /protect/risk-history` | `getProtectRiskHistory` | `jti` (required), `siteKey` |
+| `GET /protect/session-telemetry` | `getProtectSessionTelemetry` | `jti` (required), `siteKey` |
+| `GET /protect/traffic-summary` | `getProtectTrafficSummary` | `siteKey`, `since`, `bucket`, `source` |
+| `GET /protect/traffic-by-dimension` | `getProtectTrafficByDimension` | `groupBy`, `siteKey`, `since`, `until`, `bucket`, `topN`, and the same filters as `/protect/verdicts` |
+| `GET /protect/traffic-report` | `getProtectTrafficReport` | `siteKey`, `since`, `until`, `bucket`, `endpoints` |
+
+```bash
+curl "https://api.prosopo.io/protect/traffic-summary?since=2026-11-24T00:00:00Z&bucket=5_minute" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+
+curl "https://api.prosopo.io/protect/verdicts?decision=block&countries=GB,FR&limit=100" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+- Times are ISO 8601 (`2026-11-24T00:00:00Z`). URL-encode a `+` in a time zone offset as `%2B`, or use `Z`.
+- A list parameter (`sources`, `firedRules`, `endpoints`, `countries`, `platforms`) takes comma-separated
+  values, or the same parameter repeated: `countries=GB&countries=FR`.
+- `bucket` is `minute`, `5_minute`, `15_minute`, `hour` or `day`. A request that needs more than 2,016 buckets
+  (a week of 5-minute buckets) is refused with `400`: use a shorter window or a larger bucket. Hourly buckets
+  cover 30 days.
+- **Rate limit.** API-key calls to the Protect data endpoints (everything above, plus the distinct-sources,
+  distinct-fired-rules, traffic-endpoints and challenge-outcomes endpoints, by `GET` or `POST`) share a limit of
+  30 requests per minute for each account. Every key on the account counts towards the same limit. Over the limit
+  the response is `429` with a `Retry-After` header giving the seconds until the next minute starts. The limit
+  does not apply to the portal.
+- The responses are the same as the portal sees, and may change as Protect develops. Read the fields you need and
+  ignore ones you don't recognise.
 
 ### Client events
 
-Report events from your own systems to Protect. These endpoints take only the `ingestClientEvents`
-permission, which is kept separate from `updateProtectSettings` so the credential a log shipper holds cannot
-change what Protect enforces.
+Report events from your own systems to Protect. Each endpoint has a permission that reports events and
+does nothing else, so the credential a log shipper holds cannot change what Protect enforces.
 
-| Endpoint | Body | Returns |
-|---|---|---|
-| `POST /protect/client-events` | `{ protectInstanceId, entries }` (1–1000 entries) | `{ received, inserted, duplicates, outOfWindow }` |
-| `POST /protect/client-events/logs?token=…&instanceId=…&format=…` | Your logging system's webhook payload, unchanged | `{ received, parsed, skipped, inserted, duplicates, outOfWindow, truncated }` |
+| Endpoint | Permission | Body | Returns |
+|---|---|---|---|
+| `POST /protect/client-events` | `ingestClientEvents` | `{ protectInstanceId, entries }` (1–1000 entries) | `{ received, inserted, duplicates, outOfWindow }` |
+| `POST /protect/client-events/logs?token=…&instanceId=…&format=…` | `ingestClientEventLogs` | Your logging system's webhook payload, unchanged | `{ received, parsed, skipped, inserted, duplicates, outOfWindow, truncated }` |
 
 - `/protect/client-events/logs` takes the API key in the `token` query parameter, for webhooks that cannot set
-  headers. Query strings end up in request logs, so give that key `ingestClientEvents` and nothing else.
+  headers. Query strings end up in request logs, so give that key `ingestClientEventLogs` and nothing else.
 - `format` names the log feed and must be one Prosopo supports. The portal's client event feed setup builds the
   full URL for you.
 - Resending a batch is safe: rows already stored are counted under `duplicates` rather than inserted twice.

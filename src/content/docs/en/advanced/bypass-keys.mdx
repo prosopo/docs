@@ -24,7 +24,7 @@ code or commit it to a repository, give each person or pipeline their own key, a
    looks for a matching Allow rule on your site. If there is one, the visitor gets an `authenticated` token with no
    challenge.
 5. Your server verifies the token with [server-side verification](/en/basics/server-side-verification/), exactly as
-   it does for any other token, and must include the visitor's IP address.
+   it does for any other token.
 
 The key never leaves the browser except to reach Prosopo, and Prosopo never stores it, so a key cannot be read back
 out of the portal or the API later.
@@ -80,13 +80,13 @@ cy.setCookie("prosopo_bypass_key", Cypress.env("PROSOPO_BYPASS_KEY"));
 ## Verifying the token
 
 Your server-side verification does not change: send the token to `/siteverify` (or use `@prosopo/server`) as you do
-today. The one requirement is the `ip` field. A token earned with a bypass key is tied to the IP address that earned it
-and can be verified once, which stops a copied token from being used anywhere else.
+today. A token earned with a bypass key can be verified once. The `ip` field is optional, as for other tokens; if you
+send it and the site has [IP validation](/en/advanced/ip-validation-rules/) on, it is checked against the address that
+earned the token.
 
 | `reason` | What happened |
 | --- | --- |
-| `API.AUTHENTICATED_IP_REQUIRED` | The verification request did not include `ip`. |
-| `API.AUTHENTICATED_IP_MISMATCH` | The `ip` you sent is not the one the token was issued to. |
+| `API.FAILED_IP_VALIDATION` | IP validation is on and the `ip` you sent failed it. |
 | `API.USER_ALREADY_VERIFIED` | The token has already been verified once. |
 
 ## Revoking a key
@@ -110,5 +110,4 @@ CAPTCHA again. Keys with an expiry stop working on their own when they expire.
 
 ## Availability
 
-Bypass keys are part of Access Control Rules, which are available to customers with the Access Rules feature flag
-enabled. Contact support to enable this feature for your account.
+Bypass keys are part of Access Control Rules, which come with paid plans. They are not available on the Free tier.

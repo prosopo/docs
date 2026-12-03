@@ -37,20 +37,12 @@ the [Prosopo portal](https://portal.prosopo.io).
                 <div class="mui-textfield mui-textfield--float-label">
                     <div id="procaptcha-container"></div>
                 </div>
-                <div class="mui-textfield mui-textfield--float-label">
-                    <!-- Dev sitekey -->
-                    <div
-                        class="procaptcha"
-                        data-theme="light"
-                        data-sitekey="<YOUR SITE KEY HERE>"
-                    ></div>
-                </div>
                 <input type="submit" class="mui-btn mui-btn--raised" />
             </form>
         </div>
         <script type="module">
             // Pattern to avoid race condition between Procaptcha script loading and Procaptcha render function call
-            import { render } from './assets/procaptcha.bundle.js'
+            import { render } from 'https://js.prosopo.io/js/procaptcha.bundle.js'
 
             // Define a callback function to be called when the CAPTCHA is verified
             function onCaptchaVerified(output) {

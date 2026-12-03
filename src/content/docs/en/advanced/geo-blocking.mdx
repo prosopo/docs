@@ -9,7 +9,7 @@ Geo Blocking turns a country selection into [access control rules](/en/advanced/
 rule engine as everything else on that page — the map is a way of writing a lot of country rules at once, and of seeing
 which ones you already have.
 
-Find it on the **Access Control** page, under **Geo Blocking**.
+Find it on the **Access Control** page, under **Procaptcha**, **Add rules**, **Geo blocking**.
 
 <Image src={GeoBlocking} alt="prosopo portal geo blocking editor" style="margin: 20px auto;"/>
 
@@ -26,12 +26,15 @@ you are about to create.
 
 ## What each rule does
 
-Selecting countries decides *who* the rules apply to. The policy beside the map decides what happens to them:
+Selecting countries decides *who* the rules apply to. The policy beside the map uses the same choices as the
+[rule editor](/en/advanced/access-control-rules/#policies):
 
-- **Block** — the verification is rejected outright.
-- **A harder challenge** — the visitor is served an image or puzzle challenge instead of whatever they would otherwise
-  have got, with the number of rounds you choose. Use this where a region is a source of abuse but also of real
-  customers, and you would rather add friction than close the door.
+- **Blocked** — the verification is rejected outright.
+- **Limited** — the visitor is served the challenge you choose instead of whatever they would otherwise have got: an
+  image CAPTCHA with the number of rounds you set, Proof of Work at the difficulty you set, or a puzzle at the
+  difficulty you set (where your account has puzzle CAPTCHA). Use this where a region is a source of abuse but also of
+  real customers, and you would rather add friction than close the door.
+- **Allowed** — the visitor skips the CAPTCHA, as with an [Allow rule](/en/advanced/access-control-rules/#allow).
 
 Geo rules default to **no expiry**, unlike the ad-hoc rule editor, which defaults to an hour. Country policy is usually
 standing policy rather than incident response — but if you are blocking a region for a specific reason, set an expiry

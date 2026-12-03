@@ -13,7 +13,7 @@ To control this behavior, besides the plugin settings, you can use the `is_captc
 For example, to make Procaptcha required for everyone, add the following code to your theme's functions.php file:
 
 ```php
-add_filter('prosopo/procaptcha/is_captcha_present', '__return_true');`
+add_filter('prosopo/procaptcha/is_captcha_present', '__return_true');
 ```
 
 ## 2. Custom error message
@@ -41,11 +41,11 @@ add_filter('prosopo/procaptcha/captcha_attributes', function (array $attributes)
 
 IP matching only applies to site keys with **IP validation** turned on in the Prosopo portal (Professional plan and above). Procaptcha then compares the IP that solved the captcha with the IP your server sends, using the rules you set in the portal (country, city, ISP and distance changes). The plugin has to send the visitor's real IP for that, so the setting is **off by default**: on sites behind Cloudflare or another proxy, the server sees the proxy's address, and sending it would make IP validation reject real visitors.
 
-To turn it on, go to **Settings > Prosopo Procaptcha > General** and pick where the visitor's IP comes from under **Visitor IP matching**:
+To turn it on, go to **Settings > Procaptcha > General** and pick where the visitor's IP comes from under **Visitor IP matching**:
 
 - **On - site is behind Cloudflare**: the `CF-Connecting-IP` header.
-- **On - site is behind another proxy**: the first address in the `X-Forwarded-For` header.
-- **On - visitors connect directly**: `REMOTE_ADDR`.
+- **On - site is behind another proxy (X-Forwarded-For)**: the first address in the `X-Forwarded-For` header.
+- **On - visitors connect directly (REMOTE_ADDR)**: `REMOTE_ADDR`.
 
 Only pick a header that your proxy sets, as visitors can send these headers themselves. If the header is missing or isn't a valid IP address, nothing is sent and the token is verified without IP matching.
 
