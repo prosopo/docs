@@ -7,6 +7,7 @@ import ActiveIntegrations from '~/assets/wp-convert-pro-active-integrations.png'
 import Popup from '~/assets/wp-convert-pro-popup.png';
 import Inline from '~/assets/wp-convert-pro-inline.png';
 import Validation from '~/assets/wp-convert-pro-validation.png';
+import Editor from '~/assets/wp-convert-pro-editor.png';
 
 Il plugin Procaptcha protegge i moduli dei design di [Convert Pro](https://www.convertpro.net/): moduli inline, pop-up modali, slide-in e gli altri tipi di design.
 
@@ -20,22 +21,40 @@ Non serve alcuna configurazione per singolo modulo: ogni design di Convert Pro c
 
 <Image src={ActiveIntegrations} alt={'Convert Pro nella scheda Active Integrations delle impostazioni del plugin Procaptcha'} style="margin: 20px auto;"/>
 
-## 2. Dove viene mostrato il widget
+## 2. Posizionare il widget
+
+I design di Convert Pro sono aree di dimensione fissa su cui ogni campo ha la sua posizione, quindi sei tu a scegliere dove va il widget:
+
+1. Apri il design nell'editor di Convert Pro
+2. Trascina un elemento **HTML** sul design
+3. Inserisci questo nella sua casella **Enter HTML**:
+
+```html
+<div class="prosopo-procaptcha-convert-pro">Procaptcha</div>
+```
+
+4. Posiziona l'elemento dove deve comparire il widget, dagli una dimensione di circa 300 × 80 pixel (la dimensione del widget) e salva il design
+
+La parola "Procaptcha" serve solo a vedere l'elemento nell'editor: sulla pagina viene sostituita dal widget.
+
+<Image src={Editor} alt={'L\'editor di Convert Pro con un elemento HTML che contiene il segnaposto di Procaptcha sotto il campo e-mail'} style="margin: 20px auto;"/>
+
+<Image src={Popup} alt={'Un pop-up modale di Convert Pro con il widget Procaptcha sotto il pulsante di download'} style="margin: 20px auto;"/>
+
+<Image src={Inline} alt={'Un modulo inline di Convert Pro con il widget Procaptcha sotto il campo e-mail'} style="margin: 20px auto;"/>
+
+I design senza segnaposto sono comunque protetti, con il widget posizionato dal plugin:
 
 * **Design inline** (nel contenuto, prima o dopo un articolo, e widget): subito sotto il modulo, nel flusso della pagina.
 * **Pop-up e slide-in**: subito accanto al design, nel passaggio con il pulsante di invio, così si apre e si chiude insieme al design. Viene mostrato sopra il design quando questo si trova in fondo allo schermo, e sotto negli altri casi.
 
 I design vengono inclusi nella pagina e restano solo nascosti finché non vengono attivati, quindi il widget è pronto ogni volta che si apre un pop-up: al caricamento della pagina, dopo un ritardo, allo scorrimento o all'intento di uscita.
 
-<Image src={Popup} alt={'Un pop-up modale di Convert Pro con il widget Procaptcha sotto'} style="margin: 20px auto;"/>
-
-<Image src={Inline} alt={'Un modulo inline di Convert Pro con il widget Procaptcha sotto'} style="margin: 20px auto;"/>
-
 ## 3. Convalida
 
 Un modulo inviato senza risolvere il captcha mostra il messaggio "Please verify that you are human" sotto il widget e non viene inviato.
 
-<Image src={Validation} alt={'Il messaggio di convalida di Procaptcha sotto un modulo inline di Convert Pro'} style="margin: 20px auto;"/>
+<Image src={Validation} alt={'Il messaggio di convalida di Procaptcha sotto il widget in un pop-up di Convert Pro'} style="margin: 20px auto;"/>
 
 Sul server, il token del captcha viene verificato prima che Convert Pro gestisca l'invio, per entrambi i tipi di design:
 

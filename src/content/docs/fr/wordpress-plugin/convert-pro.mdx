@@ -7,6 +7,7 @@ import ActiveIntegrations from '~/assets/wp-convert-pro-active-integrations.png'
 import Popup from '~/assets/wp-convert-pro-popup.png';
 import Inline from '~/assets/wp-convert-pro-inline.png';
 import Validation from '~/assets/wp-convert-pro-validation.png';
+import Editor from '~/assets/wp-convert-pro-editor.png';
 
 Le plugin Procaptcha protège les formulaires des designs [Convert Pro](https://www.convertpro.net/) : formulaires intégrés au contenu, pop-ups modales, slide-ins et les autres types de design.
 
@@ -20,22 +21,40 @@ Aucun réglage par formulaire n'est nécessaire : chaque design Convert Pro comp
 
 <Image src={ActiveIntegrations} alt={'Convert Pro dans l\'onglet Active Integrations des réglages du plugin Procaptcha'} style="margin: 20px auto;"/>
 
-## 2. Où le widget est affiché
+## 2. Placer le widget
+
+Les designs Convert Pro sont des zones de taille fixe sur lesquelles chaque champ est positionné : c'est donc vous qui choisissez où va le widget.
+
+1. Ouvrez le design dans l'éditeur Convert Pro
+2. Faites glisser un élément **HTML** sur le design
+3. Saisissez ceci dans son champ **Enter HTML** :
+
+```html
+<div class="prosopo-procaptcha-convert-pro">Procaptcha</div>
+```
+
+4. Placez l'élément là où le widget doit apparaître, donnez-lui environ 300 × 80 pixels (la taille du widget) et enregistrez le design
+
+Le mot "Procaptcha" sert seulement à repérer l'élément dans l'éditeur : sur la page, le widget le remplace.
+
+<Image src={Editor} alt={'L\'éditeur Convert Pro avec un élément HTML contenant l\'emplacement Procaptcha sous le champ e-mail'} style="margin: 20px auto;"/>
+
+<Image src={Popup} alt={'Une pop-up modale Convert Pro avec le widget Procaptcha sous le bouton de téléchargement'} style="margin: 20px auto;"/>
+
+<Image src={Inline} alt={'Un formulaire intégré Convert Pro avec le widget Procaptcha sous le champ e-mail'} style="margin: 20px auto;"/>
+
+Les designs sans emplacement restent protégés, le widget étant alors placé par le plugin :
 
 * **Designs intégrés** (dans le contenu, avant ou après un article, et widgets) : juste sous le formulaire, dans le flux de la page.
 * **Pop-ups et slide-ins** : juste à côté du design, à l'étape qui contient le bouton d'envoi, pour qu'il s'ouvre et se ferme avec le design. Il s'affiche au-dessus du design quand celui-ci est en bas de l'écran, et en dessous sinon.
 
 Les designs sont inclus dans la page et seulement masqués jusqu'à leur déclenchement : le widget est donc prêt dès qu'une pop-up s'ouvre, au chargement de la page, après un délai, au défilement ou à l'intention de sortie.
 
-<Image src={Popup} alt={'Une pop-up modale Convert Pro avec le widget Procaptcha en dessous'} style="margin: 20px auto;"/>
-
-<Image src={Inline} alt={'Un formulaire intégré Convert Pro avec le widget Procaptcha en dessous'} style="margin: 20px auto;"/>
-
 ## 3. Validation
 
 Un formulaire envoyé sans résoudre le captcha affiche le message "Please verify that you are human" sous le widget et n'est pas envoyé.
 
-<Image src={Validation} alt={'Le message de validation Procaptcha sous un formulaire intégré Convert Pro'} style="margin: 20px auto;"/>
+<Image src={Validation} alt={'Le message de validation Procaptcha sous le widget dans une pop-up Convert Pro'} style="margin: 20px auto;"/>
 
 Côté serveur, le jeton du captcha est vérifié avant que Convert Pro ne traite l'envoi, pour les deux types de design :
 
