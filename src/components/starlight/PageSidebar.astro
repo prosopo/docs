@@ -1,6 +1,9 @@
 ---
 import MobileTableOfContents from 'virtual:starlight/components/MobileTableOfContents';
 import TableOfContents from 'virtual:starlight/components/TableOfContents';
+import BookAssessment from '~/components/BookAssessment.astro';
+import GetSiteKey from '~/components/GetSiteKey.astro';
+import { showsAssessmentCta, showsSiteKeyCta } from '~/util/signup';
 ---
 
 {
@@ -13,9 +16,16 @@ import TableOfContents from 'virtual:starlight/components/TableOfContents';
 				<div class="sl-container">
 					<TableOfContents />
 				</div>
-				<div class="sl-container">
-					<!--<StarlightBanner />-->
-				</div>
+				{showsSiteKeyCta(Astro.url.pathname) && (
+					<div class="sl-container">
+						<GetSiteKey placement="sidebar" />
+					</div>
+				)}
+				{showsAssessmentCta(Astro.url.pathname) && (
+					<div class="sl-container">
+						<BookAssessment placement="sidebar" />
+					</div>
+				)}
 			</div>
 		</>
 	)

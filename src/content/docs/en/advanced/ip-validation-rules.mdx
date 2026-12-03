@@ -16,7 +16,7 @@ IP validation checks compare the IP address used during CAPTCHA solving with the
 
 ## Enabling IP validation
 
-To enable IP validation checks, you must pass the user's IP address when verifying the CAPTCHA response. See the [Server-side Verification](/en/basics/server-side-verification/#ip-address) documentation for details on including the IP address in your verification request.
+IP validation is off until you turn on **Enable IP validation** in the portal. Checks also need the user's IP address, so you must pass it when verifying the CAPTCHA response. See the [Server-side Verification](/en/basics/server-side-verification/#ip-address) documentation for details on including the IP address in your verification request.
 
 ```json
 {
@@ -40,7 +40,7 @@ Detects when the user's country changes between solving the CAPTCHA and verifica
 
 Detects when the user's city changes between requests. More granular than country detection, this can identify suspicious behavior within the same country.
 
-**Use case:** Flag or reject requests where users appear to rapidly change cities.
+**Use case:** Reject requests where users appear to rapidly change cities.
 
 ### ISP change detection
 
@@ -60,7 +60,9 @@ For each validation type, you can configure one of three actions:
 
 - **Allow**: Permit the request to proceed (no action taken)
 - **Reject**: Block the request and fail verification
-- **Flag**: Allow the request but mark it for review
+- **Flag**: Currently behaves the same as Allow. It is accepted in the settings but nothing acts on it yet.
+
+The portal only offers reject or allow for each check.
 
 ## Configuration
 
@@ -73,7 +75,7 @@ Global IP validation rules apply to all requests unless overridden by country-sp
     actions: {
         countryChangeAction: "reject",  // Block country changes
         cityChangeAction: "allow",      // Allow city changes
-        ispChangeAction: "flag",        // Flag ISP changes
+        ispChangeAction: "allow",       // Allow ISP changes
         distanceExceedAction: "reject", // Block distance violations
     },
     distanceThresholdKm: 1000,          // 1000km maximum distance
@@ -113,7 +115,7 @@ You can override global rules for specific countries using ISO 3166-1 alpha-2 co
         "US": {
             actions: {
                 countryChangeAction: "reject",  // Stricter for US
-                ispChangeAction: "flag"
+                ispChangeAction: "reject"
             },
             distanceThresholdKm: 500  // Lower threshold for US
         },
@@ -133,14 +135,15 @@ Country overrides only need to specify the fields you want to change. Unspecifie
 
 IP Validation rules can be configured through the [Prosopo Portal](https://portal.prosopo.io) in the Site Settings under the IP Validation tab. The interface provides:
 
-- Toggle switches for each validation type
+- An **Enable IP validation** switch
+- Toggle switches for each validation type (reject or allow)
 - Distance threshold configuration
 - Logic mode selection (AND/OR)
 - Country-specific override management
 
 ## Default values
 
-If IP validation rules are not configured, the following defaults apply:
+IP validation does nothing until **Enable IP validation** is on. Once it is on, any rule you have not configured uses these defaults:
 
 - **Country Change**: Allow
 - **City Change**: Allow
@@ -152,15 +155,17 @@ If IP validation rules are not configured, the following defaults apply:
 
 ## Verification response
 
-When IP validation rules are configured and an IP address is provided during verification, the validation results are evaluated according to your rules. If a validation fails and the action is set to "reject", the verification endpoint will return:
+When IP validation is on and an IP address is provided during verification, the validation results are evaluated according to your rules. If a validation fails and the action is set to "reject", the verification endpoint will return:
 
 ```json
 {
-    "verified": false
+    "status": "ok",
+    "verified": false,
+    "reason": "API.FAILED_IP_VALIDATION"
 }
 ```
 
-The specific reason for rejection is logged server-side but not exposed in the API response for security purposes.
+The response does not say which check failed; that detail is logged server-side.
 
 ## Use cases
 
@@ -181,16 +186,16 @@ For applications requiring strict security (banking, healthcare):
 }
 ```
 
-### Moderate security with monitoring
+### Moderate security
 
-For applications wanting to monitor suspicious activity without blocking legitimate users:
+For applications that only want to reject large jumps in location:
 
 ```typescript
 {
     actions: {
-        countryChangeAction: "flag",
-        cityChangeAction: "flag",
-        ispChangeAction: "flag",
+        countryChangeAction: "allow",
+        cityChangeAction: "allow",
+        ispChangeAction: "allow",
         distanceExceedAction: "reject",
     },
     distanceThresholdKm: 1000,
@@ -220,7 +225,7 @@ For applications serving specific geographic regions:
 ### VPN and proxy usage
 
 Legitimate users may use VPNs or proxies, which can trigger IP validation rules. Consider:
-- Using "flag" actions instead of "reject" for less critical validations
+- Using "allow" instead of "reject" for less critical validations
 - Configuring country-specific overrides for regions with high VPN usage
 - Adjusting distance thresholds to be more permissive
 
@@ -234,8 +239,8 @@ Mobile users may legitimately change IP addresses, cities, or ISPs as they move.
 ### Testing
 
 Before deploying strict IP validation rules:
-1. Enable rules with "flag" actions to collect data
-2. Monitor flagged requests to understand legitimate user patterns
+1. Start with the less critical checks set to allow
+2. Turn on reject for one check at a time and watch your verification failures
 3. Gradually increase restrictions based on observed behavior
 4. Test with VPNs and mobile devices to avoid blocking legitimate users
 

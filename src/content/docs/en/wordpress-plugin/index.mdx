@@ -2,6 +2,7 @@
 title: 'WordPress Plugin'
 description: 'Procaptcha has an official WordPress plugin, enabling seamless integration with your WordPress site.'
 ---
+import GetSiteKey from '~/components/GetSiteKey.astro';
 
 Procaptcha has an [official WordPress plugin](https://wordpress.org/plugins/prosopo-procaptcha/), enabling seamless integration with your WordPress site.
 
@@ -12,7 +13,9 @@ Procaptcha has an [official WordPress plugin](https://wordpress.org/plugins/pros
 3. Navigate to the plugin settings (**Settings > Procaptcha**) and enter your site key and secret key, which you can obtain from the [Prosopo user portal](https://portal.prosopo.io/).
 4. Save the settings
 
-If the credentials are correct, you'll see the Procaptcha displayed on the right side of the settings page.
+<GetSiteKey />
+
+The General tab shows a live preview of the widget on the right. Once your keys are correct and saved, you can complete the captcha in the preview.
 
 ## 2. Supported form plugins
 
@@ -63,9 +66,9 @@ Branding:
 
 Account-related:
 
-1. [Simple Membership](https://wordpress.org/plugins/simple-membership/)
+1. [Simple Membership](https://wordpress.org/plugins/simple-membership/) – Login, Registration, Password reset: via Procaptcha plugin settings -> Core forms.
 2. [User Registration](https://wordpress.org/plugins/user-registration/)
-3. [Memberpress](https://memberpress.com/) – Login, Reset password: via Procaptcha plugin settings -> Core forms. Membership register – via on-membership settings
+3. [Memberpress](https://memberpress.com/) – Login, Reset password: via Procaptcha plugin settings -> Core forms. Membership register – via on-membership settings. [Read the integration guide](/en/wordpress-plugin/memberpress/).
 4. [LearnDash LMS](https://www.learndash.com/) – Registration: protected automatically. Login, Password recovery: via Procaptcha plugin settings -> Core forms. [Read the integration guide](/en/wordpress-plugin/learndash/).
 
 While only the items above are tested, overall, the Procaptcha plugin supports all the plugins with custom account forms that use the native WordPress account hooks.
@@ -77,7 +80,7 @@ While only the items above are tested, overall, the Procaptcha plugin supports a
 3. [JetPack](https://wordpress.org/plugins/jetpack/) - [read the integration guide](/en/wordpress-plugin/jetpack/).
 4. [WooCommerce](https://wordpress.org/plugins/woocommerce/) - [read the integration guide](/en/wordpress-plugin/woocommerce/).
 5. [Spectra](https://wordpress.org/plugins/ultimate-addons-for-gutenberg/) - [read the integration guide](/en/wordpress-plugin/spectra/).
-6. [Beaver Builder](https://wordpress.org/plugins/beaver-builder-lite-version/) – Contact, Subscribe forms: enabled protection in the target form settings; Login form: Procaptcha plugin settings->Core forms.
+6. [Beaver Builder](https://wordpress.org/plugins/beaver-builder-lite-version/) – Contact, Subscribe forms: enabled protection in the target form settings; Login form: Procaptcha plugin settings->Core forms. [Read the integration guide](/en/wordpress-plugin/beaver-builder/).
 7. [JetFormBuilder](https://wordpress.org/plugins/jetformbuilder/) - [read the integration guide](/en/wordpress-plugin/jetformbuilder/).
 8. [Divi](https://www.elegantthemes.com/gallery/divi/) - [read the integration guide](/en/wordpress-plugin/divi/).
 9. [Bricks](https://bricksbuilder.io/) (2.0+) - [read the integration guide](/en/wordpress-plugin/bricks/).

@@ -2,7 +2,7 @@
 title: "Node.js server example"
 description: "This example server implements signup, login and authorisation methods for a typical node backend application."
 ---
-This example server implements signup, login and authorisation methods for a typical node backend application. This backend server integrates with the client-example React app.
+This example server implements signup, login and authorisation methods for a typical node backend application. This backend server integrates with the [client-bundle-example](/en/demos/client-example-bundle/) demo.
 
 ## Quickstart
 
@@ -10,17 +10,26 @@ This example server implements signup, login and authorisation methods for a typ
 git clone https://github.com/prosopo/captcha && \
 cd captcha && \
 cp demos/client-example-server/env.production demos/client-example-server/.env.production && \
-npm i && \
-npm run -w @prosopo/scripts build && \
-npm run start:server
+pnpm install && \
+pnpm run build:all
 ```
 
-Make sure you replace the following placeholders in the `.env.production` file with your own site key and secret key.
-You can obtain these by logging into the [Prosopo portal](https://portal.prosopo.io).
+The repository uses [pnpm](https://pnpm.io/installation).
 
-```typescript
+Replace the following placeholders in the `.env.production` file with your own site key and secret key, and add a
+`MONGO_URI` for the database that stores the example's users. You can obtain the keys by logging into the
+[Prosopo portal](https://portal.prosopo.io).
+
+```bash
 PROSOPO_SITE_KEY=<YOUR SITE KEY HERE>
 PROSOPO_SITE_PRIVATE_KEY=<YOUR SECRET KEY HERE>
+MONGO_URI=<YOUR MONGODB CONNECTION STRING>
+```
+
+Then start the server:
+
+```bash
+NODE_ENV=production pnpm run start:server
 ```
 
 Run this example API in conjunction with

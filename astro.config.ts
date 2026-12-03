@@ -3,8 +3,10 @@ import { defineConfig, sharpImageService } from 'astro/config';
 import { makeLocalesConfig } from './config/locales';
 import { makeSidebar } from './config/sidebar';
 import { rehypeAutolink } from './plugins/rehype-autolink';
+import { rehypeIntentLinks } from './plugins/rehype-intent-links';
 import { rehypeTasklistEnhancer } from './plugins/rehype-tasklist-enhancer';
 import { remarkFallbackLang } from './plugins/remark-fallback-lang';
+import { elementIds } from './integrations/elementIds';
 import { sitemap } from './integrations/sitemap';
 import rehypeSlug from 'rehype-slug';
 import remarkSmartypants from 'remark-smartypants';
@@ -62,7 +64,7 @@ export default defineConfig({
 			],
 		}),
 		sitemap(),
-
+		elementIds(),
 	],
 	trailingSlash: 'always',
 	build: { assets: '_assets' },
@@ -83,6 +85,7 @@ export default defineConfig({
 			...rehypeAutolink(),
 			// Tweak GFM task list syntax
 			rehypeTasklistEnhancer(),
+			rehypeIntentLinks(),
 		],
 		}),
 	},

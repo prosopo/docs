@@ -1,7 +1,7 @@
 # CI entry point. Structure: this ci.yml calls the shared stage workflows in
 # prosopo/github_actions (build, static, pr-housekeeping) and runs the two
 # checks those stages cannot (links, workflow-lint) as local jobs. Deploying is
-# Netlify's git integration (netlify.toml), not a workflow. Follow the existing
+# release.yml. Follow the existing
 # layout and conventions; a new workflow, new stage or structural change needs a
 # written justification in the PR description and review by the .github/ code
 # owners.
