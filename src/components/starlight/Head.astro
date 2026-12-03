@@ -1,10 +1,9 @@
 ---
 import { getOgImageUrl } from '~/util/getOgImageUrl';
 import Default from '@astrojs/starlight/components/Head.astro';
-import type { Props } from '@astrojs/starlight/props';
 import { docsIntent } from '~/util/intent';
 
-const { isFallback, lang, entry } = Astro.props;
+const { isFallback, lang, entry } = Astro.locals.starlightRoute;
 const intent = docsIntent(Astro.url.pathname, entry.data.intent);
 
 const ogImageUrl = getOgImageUrl(Astro.url.pathname, !!isFallback);
@@ -12,7 +11,7 @@ const imageSrc = ogImageUrl ?? '/default-og-image.png';
 const canonicalImageSrc = new URL(imageSrc, Astro.site);
 ---
 
-<Default {...Astro.props}><slot /></Default>
+<Default><slot /></Default>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link
