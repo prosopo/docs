@@ -1,0 +1,25 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+---
+
+<Default><slot /></Default>
+<div class="policy-links">
+	<p>
+		This site uses a cookie for bot protection. See our
+		<a href="https://prosopo.io/cookie-policy/">Cookie Policy</a> and
+		<a href="https://prosopo.io/privacy-policy-end-users/">Privacy Policy</a>.
+	</p>
+</div>
+
+<style>
+	.policy-links {
+		max-width: var(--sl-content-width);
+		margin-inline: auto;
+		padding: 0 var(--sl-content-inline-start) 1.5rem;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-2);
+	}
+	.policy-links p {
+		margin: 0;
+	}
+</style>
