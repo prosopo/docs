@@ -85,18 +85,22 @@ async function inPool(items, size, task) {
 	await Promise.all(Array.from({ length: Math.min(size, items.length) }, worker));
 }
 
-export async function syncDirectory({ root, client, concurrency = 16, log = console.log }) {
+export async function syncDirectory({ root, client, purge, concurrency = 16, log = console.log }) {
 	const plan = planSync(await listLocalFiles(root), await client.list());
 	await inPool(plan.upload, concurrency, async (file) =>
 		client.put(file, await readFile(join(root, file)))
 	);
+	// Purge before deleting: until the edge drops the old pages it serves them, and they point at
+	// the old build's images, which 404 once deleted.
+	await purge();
 	// Delete only after every upload succeeded, so a failed deploy never leaves the site missing pages.
-	// A leftover file is harmless and the next deploy retries it, so a failed delete must not stop
-	// the purge that makes the new build visible: Bunny once hung on one delete for two deploys running.
+	// A leftover file is harmless and the next deploy retries it, so a failed delete must not fail the deploy.
 	const undeleted = [];
 	await inPool(plan.remove, concurrency, (file) =>
 		client.remove(file).catch((error) => undeleted.push({ file, error: error.message }))
 	);
+	// A removed page fetched between the two purges would otherwise stay cached at the edge.
+	if (plan.remove.length) await purge();
 	log(
 		JSON.stringify({
 			event: 'bunny_sync',
