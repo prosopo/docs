@@ -1,0 +1,53 @@
+---
+title: 'Convert Pro'
+description: 'Supporto di Convert Pro.'
+---
+import {Image} from 'astro:assets';
+import ActiveIntegrations from '~/assets/wp-convert-pro-active-integrations.png';
+import Popup from '~/assets/wp-convert-pro-popup.png';
+import Inline from '~/assets/wp-convert-pro-inline.png';
+import Validation from '~/assets/wp-convert-pro-validation.png';
+
+Il plugin Procaptcha protegge i moduli dei design di [Convert Pro](https://www.convertpro.net/): moduli inline, pop-up modali, slide-in e gli altri tipi di design.
+
+## 1. Configurazione
+
+Non serve alcuna configurazione per singolo modulo: ogni design di Convert Pro con campi del modulo è protetto non appena entrambi i plugin sono attivi. Per verificare che l'integrazione sia attiva:
+
+1. Apri le impostazioni del plugin Procaptcha
+2. Passa alla scheda "Active Integrations"
+3. Verifica che **Convert Pro** sia nell'elenco
+
+<Image src={ActiveIntegrations} alt={'Convert Pro nella scheda Active Integrations delle impostazioni del plugin Procaptcha'} style="margin: 20px auto;"/>
+
+## 2. Dove viene mostrato il widget
+
+* **Design inline** (nel contenuto, prima o dopo un articolo, e widget): subito sotto il modulo, nel flusso della pagina.
+* **Pop-up e slide-in**: subito accanto al design, nel passaggio con il pulsante di invio, così si apre e si chiude insieme al design. Viene mostrato sopra il design quando questo si trova in fondo allo schermo, e sotto negli altri casi.
+
+I design vengono inclusi nella pagina e restano solo nascosti finché non vengono attivati, quindi il widget è pronto ogni volta che si apre un pop-up: al caricamento della pagina, dopo un ritardo, allo scorrimento o all'intento di uscita.
+
+<Image src={Popup} alt={'Un pop-up modale di Convert Pro con il widget Procaptcha sotto'} style="margin: 20px auto;"/>
+
+<Image src={Inline} alt={'Un modulo inline di Convert Pro con il widget Procaptcha sotto'} style="margin: 20px auto;"/>
+
+## 3. Convalida
+
+Un modulo inviato senza risolvere il captcha mostra il messaggio "Please verify that you are human" sotto il widget e non viene inviato.
+
+<Image src={Validation} alt={'Il messaggio di convalida di Procaptcha sotto un modulo inline di Convert Pro'} style="margin: 20px auto;"/>
+
+Sul server, il token del captcha viene verificato prima che Convert Pro gestisca l'invio, per entrambi i tipi di design:
+
+* design senza servizio di mailing, che ti inviano il contatto via e-mail (l'azione `cp_v2_notify_admin`)
+* design collegati a un servizio di mailing tramite il Convert Pro Addon (l'azione `cp_v2_add_subscriber`)
+
+Un invio con token mancante o non valido viene rifiutato e il messaggio compare nel tooltip di errore del design. Dopo ogni invio il widget viene reimpostato, perché un captcha risolto può essere verificato una sola volta.
+
+:::note[Visitatori connessi]
+Come per le altre integrazioni, il captcha viene saltato per gli utenti connessi, a meno che non sia attivato per loro nella scheda "General" delle impostazioni di Procaptcha.
+:::
+
+**Articoli del blog correlati**
+
+* [How to add CAPTCHA to Convert Pro](https://prosopo.io/wordpress/how-to-add-captcha-to-convert-pro/)

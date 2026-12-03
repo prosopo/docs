@@ -50,6 +50,7 @@ export default [
     {text: 'Beaver Builder', slug: 'wordpress-plugin/beaver-builder', key: 'wordpress-plugin/beaver-builder'},
     {text: 'Blocksy', slug: 'wordpress-plugin/blocksy', key: 'wordpress-plugin/blocksy'},
     {text: 'Bricks', slug: 'wordpress-plugin/bricks', key: 'wordpress-plugin/bricks'},
+    {text: 'Convert Pro', slug: 'wordpress-plugin/convert-pro', key: 'wordpress-plugin/convert-pro'},
     {text: 'Divi', slug: 'wordpress-plugin/divi', key: 'wordpress-plugin/divi'},
     {text: 'Elementor Pro', slug: 'wordpress-plugin/elementor-pro', key: 'wordpress-plugin/elementor-pro'},
     {text: 'Jetpack', slug: 'wordpress-plugin/jetpack', key: 'wordpress-plugin/jetpack'},

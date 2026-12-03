@@ -1,0 +1,53 @@
+---
+title: 'Convert Pro'
+description: 'Convert Pro support.'
+---
+import {Image} from 'astro:assets';
+import ActiveIntegrations from '~/assets/wp-convert-pro-active-integrations.png';
+import Popup from '~/assets/wp-convert-pro-popup.png';
+import Inline from '~/assets/wp-convert-pro-inline.png';
+import Validation from '~/assets/wp-convert-pro-validation.png';
+
+The Procaptcha plugin protects the forms in [Convert Pro](https://www.convertpro.net/) designs: inline forms, modal pop-ups, slide-ins and the other design types.
+
+## 1. Setup
+
+No per-form setup is needed: every Convert Pro design with form fields is protected as soon as both plugins are active. To check that the integration is on:
+
+1. Visit the Procaptcha plugin settings
+2. Switch to the "Active Integrations" tab
+3. Check that **Convert Pro** is listed
+
+<Image src={ActiveIntegrations} alt={'Convert Pro in the Active Integrations tab of the Procaptcha plugin settings'} style="margin: 20px auto;"/>
+
+## 2. Where the widget is shown
+
+* **Inline designs** (in content, before or after a post, and widgets): just below the form, in the page flow.
+* **Pop-ups and slide-ins**: right next to the design, on the step with the submit button, so it opens and closes with the design. It is shown above the design when the design sits at the bottom of the screen, and below it otherwise.
+
+Designs are printed with the page and only hidden until they're triggered, so the widget is ready whenever a pop-up opens: on page load, after a delay, on scroll or on exit intent.
+
+<Image src={Popup} alt={'A Convert Pro modal pop-up with the Procaptcha widget below it'} style="margin: 20px auto;"/>
+
+<Image src={Inline} alt={'A Convert Pro inline form with the Procaptcha widget below it'} style="margin: 20px auto;"/>
+
+## 3. Validation
+
+A form sent without solving the captcha shows the "Please verify that you are human" message under the widget and isn't sent.
+
+<Image src={Validation} alt={'The Procaptcha validation message under a Convert Pro inline form'} style="margin: 20px auto;"/>
+
+On the server, the captcha token is verified before Convert Pro handles the submission, for both kinds of designs:
+
+* designs without a mailer, which email you the lead (the `cp_v2_notify_admin` action)
+* designs connected to a mailer through the Convert Pro Addon (the `cp_v2_add_subscriber` action)
+
+A submission with a missing or invalid token is rejected, and the message is shown in the design's error tooltip. After every submission the widget is reset, as a solved captcha can be verified only once.
+
+:::note[Logged-in visitors]
+As with the other integrations, the captcha is skipped for logged-in users unless it's enabled for them in the "General" tab of the Procaptcha settings.
+:::
+
+**Related blog articles**
+
+* [How to add CAPTCHA to Convert Pro](https://prosopo.io/wordpress/how-to-add-captcha-to-convert-pro/)
