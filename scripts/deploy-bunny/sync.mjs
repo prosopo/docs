@@ -91,12 +91,18 @@ export async function syncDirectory({ root, client, concurrency = 16, log = cons
 		client.put(file, await readFile(join(root, file)))
 	);
 	// Delete only after every upload succeeded, so a failed deploy never leaves the site missing pages.
-	await inPool(plan.remove, concurrency, (file) => client.remove(file));
+	// A leftover file is harmless and the next deploy retries it, so a failed delete must not stop
+	// the purge that makes the new build visible: Bunny once hung on one delete for two deploys running.
+	const undeleted = [];
+	await inPool(plan.remove, concurrency, (file) =>
+		client.remove(file).catch((error) => undeleted.push({ file, error: error.message }))
+	);
 	log(
 		JSON.stringify({
 			event: 'bunny_sync',
 			uploaded: plan.upload.length,
-			deleted: plan.remove.length,
+			deleted: plan.remove.length - undeleted.length,
+			undeleted,
 		})
 	);
 	return plan;

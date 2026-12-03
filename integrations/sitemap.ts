@@ -1,4 +1,5 @@
 import { normalizeLangTag } from '../src/i18n/bcp-normalize';
+import { xDefaultUrl } from '../src/util/xDefault';
 import AstroSitemap from '@astrojs/sitemap';
 import languages from '../src/i18n/languages';
 import type { AstroIntegration } from 'astro';
@@ -21,6 +22,10 @@ export function sitemap(): AstroIntegration {
 		i18n: {
 			defaultLocale: 'en',
 			locales: Object.fromEntries(langTags.map((lang) => [lang, normalizeLangTag(lang)])),
+		},
+		serialize: (item) => {
+			if (!item.links?.length) return item;
+			return { ...item, links: [...item.links, { lang: 'x-default', url: xDefaultUrl(item.url) }] };
 		},
 	});
 }

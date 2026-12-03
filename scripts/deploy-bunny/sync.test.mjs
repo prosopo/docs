@@ -94,6 +94,40 @@ test('syncDirectory deletes stale files only after uploads, sending the access k
 	}
 });
 
+test('syncDirectory logs a delete that keeps failing instead of aborting the deploy', async () => {
+	const root = await mkdtemp(join(tmpdir(), 'bunny-'));
+	const logs = [];
+	try {
+		await writeFile(join(root, 'index.html'), 'x');
+		const fetchFn = async (url, init) => {
+			if (init.method === 'GET')
+				return response(200, [
+					{ ObjectName: 'stuck.webp', IsDirectory: false },
+					{ ObjectName: 'gone.html', IsDirectory: false },
+				]);
+			if (init.method === 'DELETE' && url.endsWith('stuck.webp')) throw new Error('timed out');
+			return response(201);
+		};
+		await syncDirectory({
+			root,
+			client: createStorageClient({ zone: 'z', password: 'p', fetchFn, backoffMs: 1 }),
+			log: (line) => logs.push(JSON.parse(line)),
+		});
+		assert.deepEqual(logs, [
+			{
+				event: 'bunny_sync',
+				uploaded: 1,
+				deleted: 1,
+				undeleted: [
+					{ file: 'stuck.webp', error: 'DELETE https://storage.bunnycdn.com/z/stuck.webp: timed out' },
+				],
+			},
+		]);
+	} finally {
+		await rm(root, { recursive: true });
+	}
+});
+
 test('purgePullZone posts to the pull zone with the account key and surfaces failures', async () => {
 	const calls = [];
 	await purgePullZone({
