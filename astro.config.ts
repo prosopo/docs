@@ -30,6 +30,7 @@ export default defineConfig({
 			customCss: ['./src/styles/custom.css', './src/styles/brand.css'],
 			components: {
 				EditLink: './src/components/starlight/EditLink.astro',
+				Footer: './src/components/starlight/Footer.astro',
 				Head: './src/components/starlight/Head.astro',
 				MarkdownContent: './src/components/starlight/MarkdownContent.astro',
 				TableOfContents: './src/components/starlight/TableOfContents.astro',
