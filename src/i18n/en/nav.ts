@@ -29,6 +29,7 @@ export default [
     {text: 'Vue', slug: 'framework-integrations/vue-integration', key: 'framework-integrations/vue-integration'},
     {text: 'Svelte', slug: 'framework-integrations/svelte-integration', key: 'framework-integrations/svelte-integration'},
     {text: 'Qualtrics', slug: 'integrations/qualtrics', key: 'integrations/qualtrics'},
+    {text: 'Webflow', slug: 'integrations/webflow', key: 'integrations/webflow'},
     {text: 'Examples', header: true, type: 'learn', key: 'demos', nested: true},
     {text: 'HTML front-end client example', slug: 'demos/client-example-bundle', key: 'demos/client-example-bundle'},
     {text: 'Node.js server example', slug: 'demos/client-example-server', key: 'demos/client-example-server'},
