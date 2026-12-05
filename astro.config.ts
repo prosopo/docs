@@ -1,52 +1,45 @@
+import { unified } from '@astrojs/markdown-remark';
 import { defineConfig, sharpImageService } from 'astro/config';
 import { makeLocalesConfig } from './config/locales';
 import { makeSidebar } from './config/sidebar';
 import { rehypeAutolink } from './plugins/rehype-autolink';
+import { rehypeIntentLinks } from './plugins/rehype-intent-links';
 import { rehypeTasklistEnhancer } from './plugins/rehype-tasklist-enhancer';
 import { remarkFallbackLang } from './plugins/remark-fallback-lang';
+import { elementIds } from './integrations/elementIds';
 import { sitemap } from './integrations/sitemap';
 import rehypeSlug from 'rehype-slug';
 import remarkSmartypants from 'remark-smartypants';
 import starlight from '@astrojs/starlight';
-import tailwind from '@astrojs/tailwind';
-import json5Plugin from 'vite-plugin-json5'
 import { builtinModules } from 'module';
 
-/* https://vercel.com/docs/projects/environment-variables/system-environment-variables#system-environment-variables */
-const VERCEL_PREVIEW_SITE =
-	process.env.VERCEL_ENV !== 'production' &&
-	process.env.VERCEL_URL &&
-	`https://${process.env.VERCEL_URL}`;
-
-const site = VERCEL_PREVIEW_SITE || 'https://docs.prosopo.io/';
+const site = 'https://docs.prosopo.io/';
 
 const allExternal = [
 	...builtinModules,
 	...builtinModules.map((m) => `node:${m}`)
 ]
 
-// https://astro.build/config
 export default defineConfig({
 	site,
 
 	integrations: [
 		starlight({
-			title: 'Docs',
+			title: 'Prosopo Docs',
 
-			customCss: ['./src/styles/custom.css', './src/styles/tailwind.css'],
+			customCss: ['./src/styles/custom.css', './src/styles/brand.css'],
 			components: {
 				EditLink: './src/components/starlight/EditLink.astro',
+				Footer: './src/components/starlight/Footer.astro',
 				Head: './src/components/starlight/Head.astro',
-				Hero: './src/components/starlight/Hero.astro',
 				MarkdownContent: './src/components/starlight/MarkdownContent.astro',
-				MobileTableOfContents: './src/components/starlight/MobileTableOfContents.astro',
 				TableOfContents: './src/components/starlight/TableOfContents.astro',
 				PageSidebar: './src/components/starlight/PageSidebar.astro',
-				Pagination: './src/components/starlight/Pagination.astro',
 				SiteTitle: './src/components/starlight/SiteTitle.astro',
 				Search: './src/components/starlight/Search.astro',
 				Sidebar: './src/components/starlight/Sidebar.astro',
-				PageTitle: './src/components/starlight/PageTitle.astro',
+				ThemeProvider: './src/components/starlight/ThemeProvider.astro',
+				ThemeSelect: './src/components/starlight/ThemeSelect.astro',
 			},
 			editLink: {
 				baseUrl: 'https://github.com/prosopo/docs/edit/main',
@@ -54,10 +47,10 @@ export default defineConfig({
 			defaultLocale: 'en',
 			locales: makeLocalesConfig(),
 			sidebar: makeSidebar(),
-			social: {
-				github: 'https://github.com/prosopo/captcha',
-				discord: 'https://discord.gg/3nMYAHecZT',
-			},
+			social: [
+				{ icon: 'github', label: 'GitHub', href: 'https://github.com/prosopo/captcha' },
+				{ icon: 'discord', label: 'Discord', href: 'https://discord.gg/dwQx2w9Tgm' },
+			],
 			pagefind: false,
 			head: [
 				// Add ICO favicon fallback for Safari.
@@ -71,18 +64,15 @@ export default defineConfig({
 				},
 			],
 		}),
-		tailwind({
-			// Disable the default base styles:
-			applyBaseStyles: false,
-			configFiles: ['./tailwind.config.mjs'],
-		}),
 		sitemap(),
-
+		elementIds(),
 	],
 	trailingSlash: 'always',
+	build: { assets: '_assets' },
 	scopedStyleStrategy: 'where',
 	compressHTML: false,
 	markdown: {
+		processor: unified({
 		// Override with our own config
 		smartypants: false,
 		remarkPlugins: [
@@ -96,19 +86,49 @@ export default defineConfig({
 			...rehypeAutolink(),
 			// Tweak GFM task list syntax
 			rehypeTasklistEnhancer(),
+			rehypeIntentLinks(),
 		],
+		}),
 	},
 	image: {
-		domains: ['avatars.githubusercontent.com'],
 		service: sharpImageService(),
 	},
-	experimental: {
-		contentCollectionCache: false,
-		directRenderScript: true,
-	},
 	vite: {
-
-		plugins: [json5Plugin()],
+		plugins: [
+			{
+				name: 'raw-jsonc-loader',
+				transform(code, id) {
+					// Handle .jsonc files (with or without ?raw suffix)
+					if (id.includes('.jsonc')) {
+						const json = JSON.stringify(code)
+							.replace(/\u2028/g, '\\u2028')
+							.replace(/\u2029/g, '\\u2029');
+						return {
+							code: `export default ${json}`,
+							map: null
+						};
+					}
+					return null;
+				}
+			}
+		],
+		optimizeDeps: {
+			rolldownOptions: {
+				moduleTypes: {
+					'.jsonc': 'text',
+				},
+			},
+		},
+		ssr: {
+			noExternal: ['@astrojs/starlight'],
+			esbuild: {
+				options: {
+					loader: {
+						'.jsonc': 'text',
+					},
+				},
+			},
+		},
 		build: {
 			modulePreload: { polyfill: true },
 			rollupOptions: {
