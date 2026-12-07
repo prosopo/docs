@@ -10,7 +10,7 @@ The Prosopo Protect Cloudflare Worker sits in front of your origin and runs Prot
 A production Prosopo Protect integration is two independent pieces working together. Deploying only one leaves your site unprotected:
 
 - **Part 1: the Cloudflare Worker (server-side).** Sits in front of your origin, runs the verdict on every request, and blocks bad traffic before it reaches your server. This is `worker.js` plus `wrangler.toml`.
-- **Part 2: the Protect JS bundle (client-side).** Loaded on every HTML page users visit. Creates the session cookie, collects the bot-signal telemetry the risk engine scores, and shows the captcha overlay when the worker returns a challenge. This is a single `<script>` tag in your HTML.
+- **Part 2: the Protect JS bundle (client-side).** Loaded on every HTML page users visit. Creates the session cookie, collects the bot-signal telemetry the risk engine scores, and shows the captcha overlay when the worker returns a challenge. This is a short snippet in the `<head>` of your HTML.
 
 Without the worker, no request is scored. Without the bundle, no user ever gets a session cookie, so every request on a protected path returns 401 `no-session` forever. The verify commands under Part 1 test the worker path only, so a green worker with no bundle deployed looks like it's working while every real user still fails on their first XHR.
 
@@ -33,7 +33,7 @@ Extract it and you get:
 
 Versioned tarballs are at `https://packages.prosopo.io/cloud/Prosopo-Cloudflare-<version>.tgz` if you want to pin to a specific release.
 
-Part 2 (client-side) is hosted by us. You add two `<script>` tags to your pages, the second pointing at `https://js.protect.prosopo.io/protect.bundle.js`. Nothing to download or bundle yourself. We publish new versions to that URL; your pages pick them up on their next reload without a redeploy from you.
+Part 2 (client-side) is hosted by us. You add a short snippet to the `<head>` of your pages: two `preconnect` hints, a config block and a `<script>` tag pointing at `https://js.protect.prosopo.io/protect.bundle.js`. Nothing to download or bundle yourself. We publish new versions to that URL; your pages pick them up on their next reload without a redeploy from you.
 
 ## Prerequisites
 
@@ -194,16 +194,22 @@ Earlier versions of the worker had an auto-inject mode that inserted the script 
 Add this snippet to the `<head>` of every HTML page your site serves, as early as you can. A shared header template is the usual spot:
 
 ```html
+<link rel="preconnect" href="https://js.protect.prosopo.io">
+<link rel="preconnect" href="https://protect.<your-domain>">
 <script>
   window.prosopo_config = {
     site_key: "<your-site-key>",
     protect_url: "https://protect.<your-domain>"
   };
 </script>
-<script src="https://js.protect.prosopo.io/protect.bundle.js" async></script>
+<script src="https://js.protect.prosopo.io/protect.bundle.js"></script>
 ```
 
-Both tags are required. The first sets `window.prosopo_config` before the second loads; the bundle reads that config to know which Protect API to talk to. Skipping the first tag causes the bundle to fall back to the CDN's own origin (`js.protect.prosopo.io`) as its API URL, which returns 405 on the CORS preflight for `/api/protect/init` and hangs the bundle's patched `fetch`.
+**Load the bundle synchronously, before your own scripts.** Leave off `async` and `defer`, and put the tag above your site's own `<script>` tags. The bundle holds your page's `fetch` and `XMLHttpRequest` calls until the visitor has a session, but it can only hold calls made after it has run. With `async`, your code can make its first protected call before the bundle runs. That call goes out without a session cookie and gets a 401. This shows most on pages that call your API as soon as they load. The bundle is about 30 KB compressed and served from our CDN, so loading it synchronously adds little to page load.
+
+**The two `preconnect` lines are optional but recommended.** They let the browser open connections to our CDN and to your Protect API while it is still reading the page, instead of one after the other once the bundle runs. The visitor gets a session sooner, which matters most on slow mobile networks. Don't add `crossorigin` to the second line: the bundle sends its session request with cookies, and a `crossorigin` preconnect opens a connection the browser won't use for that request.
+
+The `window.prosopo_config` block and the bundle tag are both required. The config block sets `window.prosopo_config` before the bundle loads; the bundle reads that config to know which Protect API to talk to. Skipping the config block causes the bundle to fall back to the CDN's own origin (`js.protect.prosopo.io`) as its API URL, which returns 405 on the CORS preflight for `/api/protect/init` and hangs the bundle's patched `fetch`.
 
 There is no `integrity` attribute on the bundle tag, deliberately: we replace `protect.bundle.js` on every release, so a pinned hash would break your pages the next time we ship.
 
