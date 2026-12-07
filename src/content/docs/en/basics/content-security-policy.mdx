@@ -57,5 +57,5 @@ If your policy does not use nonces, add `'unsafe-inline'` to `style-src` instead
 Load a page with the widget, open your browser's developer tools and look in the console for messages that say
 *Content Security Policy*. Then tick the checkbox and complete a captcha.
 
-If you collect CSP reports, you may see one for a blocked connection to `ws://192.0.2.1`. It is expected and does not
-affect the captcha.
+If you collect CSP reports, you may see a blocked `connect-src` report from the widget for an address outside
+Prosopo's servers. It is expected and does not affect the captcha.
