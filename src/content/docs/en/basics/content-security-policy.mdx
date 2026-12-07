@@ -1,0 +1,61 @@
+---
+title: Content Security Policy
+description: The Content-Security-Policy sources to allow so the Procaptcha widget loads and works on a page with a strict CSP.
+---
+
+If your site sends a `Content-Security-Policy` header, it must allow the places the Procaptcha widget loads from.
+Add these sources to your policy:
+
+```
+script-src https://js.prosopo.io blob: 'wasm-unsafe-eval';
+worker-src blob:;
+connect-src https://*.prosopo.io https://prosopoimages.b-cdn.net;
+frame-src https://js.prosopo.io;
+img-src https://*.prosopo.io https://prosopoimages.b-cdn.net data:;
+media-src data:;
+style-src 'nonce-YOUR_NONCE';
+```
+
+Add each line to the directive of the same name that you already have. Keep your own sources, such as `'self'`, in
+place.
+
+## What each line is for
+
+| Directive | Sources | Why |
+| --- | --- | --- |
+| `script-src` | `https://js.prosopo.io` | The widget script and the files it loads. |
+| | `blob:` | Part of the widget runs from a `blob:` URL. Without it, users can't pass without solving a puzzle. |
+| | `'wasm-unsafe-eval'` | A small WebAssembly check. It does not allow `eval`. |
+| `worker-src` | `blob:` | The widget does some work in web workers. |
+| `connect-src` | `https://*.prosopo.io` | Prosopo's servers. Use the wildcard: the server a user talks to changes, so a list of hosts goes out of date. |
+| | `https://prosopoimages.b-cdn.net` | Images for the image captcha. |
+| `frame-src` | `https://js.prosopo.io` | The checkbox is drawn in a small frame. |
+| `img-src` | `https://*.prosopo.io` `https://prosopoimages.b-cdn.net` `data:` | Captcha images, and puzzle and icon pictures sent inline. |
+| `media-src` | `data:` | The audio captcha. |
+| `style-src` | a nonce, or `'unsafe-inline'` | The widget adds its own `<style>` elements. |
+
+The widget does not need `'unsafe-eval'`.
+
+## Styles and nonces
+
+The widget puts a nonce on the `<style>` elements it adds. It takes the nonce from, in order:
+
+1. the `nonce` option passed to `render()`
+2. a `data-nonce` attribute on the widget's element
+3. the `nonce` of any `<script>` on the page that has one
+
+So if your policy already uses a nonce, put the same nonce on the script tag that loads the widget:
+
+```html
+<script nonce="YOUR_NONCE" type="module" src="https://js.prosopo.io/js/procaptcha.bundle.js" async defer></script>
+```
+
+If your policy does not use nonces, add `'unsafe-inline'` to `style-src` instead.
+
+## Checking your policy
+
+Load a page with the widget, open your browser's developer tools and look in the console for messages that say
+*Content Security Policy*. Then tick the checkbox and complete a captcha.
+
+If you collect CSP reports, you may see one for a blocked connection to `ws://192.0.2.1`. It is expected and does not
+affect the captcha.

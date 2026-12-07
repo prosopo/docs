@@ -70,6 +70,34 @@ request. The closer the score is to 1, the more likely it is that the request is
 }
 ```
 
+### Checking the hostname
+
+A verified response also includes `hostname`: the host of the page the captcha was solved on. Compare it with your own
+site's host and reject the token if they differ. This stops a token earned on someone else's site from being used on
+yours.
+
+```json
+{
+    "status": "ok",
+    "verified": true,
+    "hostname": "www.example.com"
+}
+```
+
+If the widget is inside an iframe on another site, `hostname` is usually the host of the page that contains the iframe.
+It can be the iframe's own host instead, for example when the outer page sends `Referrer-Policy: no-referrer`. If you
+embed the widget this way, accept both hosts.
+`hostname` is left out when the token is not verified.
+
+Tokens from the [test site keys](/en/basics/test-keys/) have no `hostname`. They carry `testKey: true` instead, so
+your check can let them through in development:
+
+```javascript
+const data = await response.json();
+const hostOk = data.testKey === true || data.hostname === 'www.example.com';
+return data.verified === true && hostOk;
+```
+
 ### Optional fields
 
 #### IP address
@@ -123,7 +151,7 @@ one, every verification will fail; if you rendered with one but omit it here, no
 verifies as normal.
 
 > Note: the field is `clientSessionId`, not `sessionId`. Verification responses only ever contain `status`,
-> `verified`, and, where they apply, `score`, `reason` and `timedOut`.
+> `verified`, and, where they apply, `score`, `reason`, `timedOut`, `hostname` and `testKey`.
 
 ## Verification code examples
 
