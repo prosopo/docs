@@ -59,6 +59,10 @@ A test key works end to end: the token the widget emits under the always-pass ke
 [`/siteverify`](/en/basics/server-side-verification/) and returns `verified: true`, so your tests can exercise the whole
 flow rather than stopping at the widget.
 
+The response also carries `testKey: true` and no `hostname`. If your server
+[checks the hostname](/en/basics/server-side-verification/#checking-the-hostname), let `testKey: true` responses skip
+that check in test environments. Reject them in production.
+
 ```json
 {
     "status": "ok",

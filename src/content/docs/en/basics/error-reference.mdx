@@ -250,7 +250,8 @@ screen. Your `error-callback` receives it with code `UNEXPECTED`.
 
 - A transient network problem between the visitor and Prosopo.
 - The visitor's network, corporate proxy, DNS filter, or browser extension is blocking requests to Prosopo.
-- A Content Security Policy on your site that does not allow the widget to reach Prosopo.
+- A Content Security Policy on your site that does not allow the widget to reach Prosopo. See
+  [Content Security Policy](/en/basics/content-security-policy/) for the sources to allow.
 - Repeated server errors, such as [`Internal server error`](#internal-server-error) or
   [`Too many requests`](#too-many-requests), which the widget retries on another provider before giving up.
 - A provider-side incident.
