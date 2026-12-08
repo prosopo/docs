@@ -104,12 +104,13 @@ The blocklist is maintained and refreshed for you. The only setting is the card'
 You can also check an address without running a full CAPTCHA verification:
 
 ```http
-POST /v1/prosopo/provider/client/spam/email
+POST https://pronode.prosopo.io/v1/prosopo/provider/client/spam/email
 Content-Type: application/json
 
 {
     "email": "user@example.com",
-    "dapp": "YOUR_SITE_KEY"
+    "siteKey": "YOUR_SITE_KEY",
+    "secret": "YOUR_SECRET_KEY"
 }
 ```
 
@@ -120,7 +121,7 @@ Content-Type: application/json
 }
 ```
 
-Available to sites with the domain check enabled, and rate-limited per site key.
+Call it from your server, never from a browser or app, because the request carries your secret key. It is available to sites with the domain check enabled, and rate-limited per site key. If the secret does not belong to the site key, the response is a 400 with `SITE_KEY_INVALID`. Older integrations that send the site key as `dapp` still work.
 
 ## Evaluation order
 
