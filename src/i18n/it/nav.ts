@@ -9,7 +9,7 @@ export default NavDictionary({
 	'basics/client-side-rendering': 'Rendering lato client',
 	'basics/server-side-verification': 'Verifica lato server',
 	'basics/captcha-types': 'Tipi di CAPTCHA',
-	'basics/invisible-captcha': 'CAPTCHA invisibile (Beta)',
+	'basics/invisible-captcha': 'CAPTCHA invisibile',
 	'basics/safety-threshold': 'Soglia di sicurezza',
 	'basics/faq': 'Domande frequenti',
 
