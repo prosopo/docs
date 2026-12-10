@@ -60,7 +60,7 @@ export default [
     {text: 'WooCommerce', slug: 'wordpress-plugin/woocommerce', key: 'wordpress-plugin/woocommerce'},
     {text: 'CAPTCHA settings', header: true, type: 'learn', key: 'captcha-settings', collapsed: true},
     {text: 'CAPTCHA types', slug: 'basics/captcha-types', key: 'basics/captcha-types'},
-    {text: 'Invisible CAPTCHA (Beta)', slug: 'basics/invisible-captcha', key: 'basics/invisible-captcha'},
+    {text: 'Invisible CAPTCHA', slug: 'basics/invisible-captcha', key: 'basics/invisible-captcha'},
     {text: 'Safety threshold', slug: 'basics/safety-threshold', key: 'basics/safety-threshold'},
     {text: 'Image accuracy threshold', slug: 'advanced/image-threshold', key: 'advanced/image-threshold'},
     {text: 'CAPTCHA timeouts', slug: 'advanced/captcha-timeouts', key: 'advanced/captcha-timeouts'},
