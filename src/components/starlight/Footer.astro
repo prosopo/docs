@@ -4,6 +4,13 @@ import Default from '@astrojs/starlight/components/Footer.astro';
 
 <Default><slot /></Default>
 <div class="policy-links">
+	<a class="feed-link" href="/feed.xml" aria-label="Subscribe to the docs feed" title="Subscribe to the docs feed">
+		<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+			<circle cx="5" cy="19" r="2.5" />
+			<path d="M2.5 9.5v3.2a8.8 8.8 0 0 1 8.8 8.8h3.2A12 12 0 0 0 2.5 9.5Z" />
+			<path d="M2.5 2.5v3.2a15.8 15.8 0 0 1 15.8 15.8h3.2A19 19 0 0 0 2.5 2.5Z" />
+		</svg>
+	</a>
 	<p>
 		This site uses a cookie for bot protection. See our
 		<a href="https://prosopo.io/cookie-policy/">Cookie Policy</a> and
@@ -18,6 +25,14 @@ import Default from '@astrojs/starlight/components/Footer.astro';
 		padding: 0 var(--sl-content-inline-start) 1.5rem;
 		font-size: var(--sl-text-sm);
 		color: var(--sl-color-gray-2);
+	}
+	.feed-link {
+		display: inline-flex;
+		margin-bottom: 0.5rem;
+		color: var(--sl-color-gray-2);
+	}
+	.feed-link:hover {
+		color: var(--sl-color-white);
 	}
 	.policy-links p {
 		margin: 0;

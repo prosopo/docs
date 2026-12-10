@@ -21,6 +21,10 @@ const canonicalImageSrc = new URL(imageSrc, Astro.site);
 <meta property="og:image" content={canonicalImageSrc} />
 <meta name="twitter:image" content={canonicalImageSrc} />
 
+<link rel="alternate" type="application/atom+xml" title="Prosopo Docs (Atom)" href="/feed.xml" />
+<link rel="alternate" type="application/rss+xml" title="Prosopo Docs (RSS)" href="/rss.xml" />
+<link rel="alternate" type="application/feed+json" title="Prosopo Docs (JSON Feed)" href="/feed.json" />
+
 <!-- Algolia docsearch language facet -->
 <meta name="docsearch:language" content={lang} />
 <meta name="twitter:site" content="@prosopo_" />
