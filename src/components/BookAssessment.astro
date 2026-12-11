@@ -1,0 +1,36 @@
+---
+import CtaCard from '~/components/CtaCard.astro';
+import { useTranslations } from '~/i18n/util';
+import { pageKey } from '~/util/elementIds';
+import { linkIntent } from '~/util/intent';
+import { assessmentEventClasses, assessmentHref, type AssessmentPlacement } from '~/util/signup';
+
+interface Props {
+	placement?: AssessmentPlacement;
+}
+
+const { placement = 'inline' } = Astro.props;
+const t = useTranslations(Astro);
+const href = assessmentHref(Astro.url.pathname, placement);
+const copy = {
+	inline: {
+		title: t('assessmentCta.inline.title'),
+		body: t('assessmentCta.inline.body'),
+	},
+	sidebar: {
+		title: t('assessmentCta.sidebar.title'),
+		body: t('assessmentCta.sidebar.body'),
+	},
+}[placement];
+---
+
+<CtaCard
+	placement={placement}
+	title={copy.title}
+	body={copy.body}
+	button={t('assessmentCta.button')}
+	href={href}
+	eventClasses={assessmentEventClasses(placement)}
+	elementId={`${pageKey(Astro.url.pathname)}.book-assessment-${placement}`}
+	intent={linkIntent(href)}
+/>

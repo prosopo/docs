@@ -1,0 +1,405 @@
+---
+title: Access control rules
+description: Configure access control rules to apply custom CAPTCHA policies based on user attributes.
+---
+import {Image} from 'astro:assets';
+import AccessControlRules from '~/assets/access-control-rules.png';
+
+Access Control Rules allow you to configure custom CAPTCHA policies for specific users or groups based on their attributes. You can increase or decrease CAPTCHA difficulty, skip the CAPTCHA for traffic you trust, or block access entirely, based on combinations of IP addresses, user IDs, browser fingerprints, and other identifiers.
+
+:::note[Which sites a rule applies to]
+By default a rule applies to **all sites** in your account. Use the **Sites** picker when creating a rule to limit it to the sites you choose.
+:::
+
+## Overview
+
+Access control rules evaluate incoming CAPTCHA requests against configured conditions. When a request matches a rule's conditions, the specified policy is applied instead of your site's default CAPTCHA settings.
+
+<Image src={AccessControlRules} alt={'Access Control Rules'} style="margin: 20px auto;"/>
+
+## Rule matching
+
+### Matching logic
+
+Rules use **AND logic** - all conditions within a rule must match for the rule to apply. Each condition specifies a field, operator, and value that must be satisfied.
+
+For example, a rule with conditions for IP address AND country code will only match requests that satisfy both conditions simultaneously.
+
+### Match precedence
+
+When multiple rules could apply to a request, rules are matched in order of **specificity** - the number of conditions that match the request. Rules with more matching conditions take precedence over rules with fewer matching conditions.
+
+**Example:**
+- Rule A: IP = 1.1.1.1 AND Country = US (2 conditions)
+- Rule B: IP = 1.1.1.1 (1 condition)
+
+A request from IP 1.1.1.1 in the US would match Rule A because it has more matching conditions.
+
+## Conditions
+
+### Available fields
+
+Access control rules can match on the following fields:
+
+#### IP address
+
+Match exact IPv4 or IPv6 addresses.
+
+**Format:** `1.1.1.1` or `2001:db8::1`
+
+**Use case:** Target specific IP addresses for blocking or custom CAPTCHA policies.
+
+#### IP mask (CIDR)
+
+Match ranges of IPv4 or IPv6 addresses using CIDR notation.
+
+**Format:** `1.1.1.0/24` or `2001:db8::/32`
+
+**Example:** `192.168.1.0/24` matches all IPs from 192.168.1.0 to 192.168.1.255
+
+**Use case:** Apply policies to entire IP ranges, such as corporate networks or VPN services.
+
+#### User ID
+
+Match specific user identifiers passed in the CAPTCHA request.
+
+**Format:** Alphanumeric string
+
+**Use case:** Apply different CAPTCHA policies to known users versus anonymous users.
+
+#### JA4 hash
+
+Match browser fingerprints using JA4 TLS fingerprinting.
+
+**Format:** `t13d1516h2_8daaf6152771_a278895b5b6a`
+
+**Use case:** Identify and respond to specific browser/TLS configurations associated with bots or automation tools.
+
+#### User agent
+
+Match HTTP User-Agent strings.
+
+**Format:** Full User-Agent string
+
+**Example:** `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36`
+
+**Use case:** Apply policies based on browser type, version, or operating system.
+
+#### Country code
+
+Match requests from specific countries using ISO 3166-1 alpha-2 country codes.
+
+**Format:** Two-letter country code (e.g., `US`, `GB`, `FR`)
+
+**Use case:** Apply stricter or more lenient policies for specific geographic regions.
+
+#### ASN
+
+Match the Autonomous System Number (ASN) of the IP's network. Useful for blocking or restricting traffic from a specific hosting provider, ISP, or VPN/proxy network without enumerating every IP they own.
+
+**Format:** Numeric AS number (e.g., `14061`, `32934`)
+
+**Examples:** `14061` (DigitalOcean), `32934` (Meta), `13335` (Cloudflare)
+
+**Use case:** Restrict or block traffic from cloud hosting networks frequently used by bots, or apply policies to whole ISPs in response to abuse patterns.
+
+### Operators
+
+Currently, only the **equals** operator is supported. The condition matches when the field value exactly equals the specified value.
+
+## Policies
+
+When a rule matches, one of the following policies is applied. The portal labels them **Blocked**, **Limited** and **Allowed**.
+
+### Block
+
+Completely blocks the request. The CAPTCHA verification will fail regardless of whether the user completes the challenge.
+
+**Use case:** Block known malicious IPs, bot networks, or abusive users.
+
+### Restrict with custom CAPTCHA
+
+Override the site's default CAPTCHA settings with a custom configuration:
+
+#### Image CAPTCHA
+
+Require the user to solve image-based CAPTCHA challenges.
+
+**Configuration:**
+- **Image captcha rounds**: How many image challenges the user must solve (minimum 1, default 2)
+
+**Use case:** Apply stricter verification to suspicious traffic while allowing legitimate users to proceed.
+
+#### Proof of work
+
+Require the user to complete a computational challenge.
+
+**Configuration:**
+- **PoW difficulty**: Computational difficulty, 0 or more in steps of 0.25 (default 3). Each 0.25 step doubles the work. The portal warns that values above 5 take a very long time on mobile and may be unsolvable.
+
+**Use case:** Slow down automated requests without requiring user interaction.
+
+#### Puzzle
+
+Require the user to drag a puzzle piece into place. Offered when your account has puzzle CAPTCHA.
+
+**Configuration:**
+- **Puzzle difficulty**: The default leaves the site's own puzzle settings in force. Higher levels tighten the drop tolerance and add decoys.
+
+### Allow
+
+Skips the CAPTCHA for matching visitors. Instead of a challenge, the widget completes straight away and your server
+receives an `authenticated` token.
+
+The most common use is allow-listing a network you trust, such as your office or a partner's servers, with an **IP
+address** or **IP mask** condition. To let individual people or test pipelines skip the CAPTCHA wherever they are,
+use [bypass keys](/en/advanced/bypass-keys/), which are Allow rules managed for you.
+
+Things to know before relying on an Allow rule:
+
+- **Verify it like any other token.** An `authenticated` token is
+  [verified](/en/basics/server-side-verification/) the same way as other tokens. The `ip` field is optional; if you
+  send it and the site has [IP validation](/en/advanced/ip-validation-rules/) on, it is checked against the address
+  that earned the token, and a mismatch fails with `API.FAILED_IP_VALIDATION`. Each token can be verified only once;
+  a second attempt fails with `API.USER_ALREADY_VERIFIED`.
+- **Frictionless only.** Allow rules are checked when the site's [CAPTCHA type](/en/basics/captcha-types/) is
+  Frictionless, the default. A site set directly to image, proof of work or puzzle still shows its challenge.
+- **Block and Restrict win.** If a Block or Restrict rule also matches the request, it applies instead of the Allow
+  rule, so you can allow a range and still block one address inside it.
+- **Everyone who matches passes.** An Allow rule on a shared or dynamic IP range lets every visitor from that range
+  through. Keep ranges as narrow as you can and give the rule an expiry where possible.
+
+**Use case:** Let staff on the office network, or a partner's integration servers, use your forms without solving a
+CAPTCHA.
+
+## Rule expiry
+
+Rules expire after 1 hour unless you choose otherwise. When a rule expires, it is no longer evaluated and will not affect incoming requests.
+
+**Expiry units:**
+- Minutes
+- Hours
+- Days
+- Never expires — the rule stays in force until it is deleted
+
+**Use case:** Temporarily block an IP address during an active attack, or apply stricter policies during high-risk periods.
+
+## Configuration via portal
+
+Access control rules can be managed through the [Prosopo Portal](https://portal.prosopo.io) on the Access Control page, under **Procaptcha**:
+
+### Add rules
+
+Choose **Add rules**, then **Create rule**, and:
+1. Add one or more conditions (field, operator, value)
+2. Configure the policy (Blocked, Limited or Allowed)
+3. Choose the sites the rule applies to (all sites by default)
+4. Set the expiration time
+5. Add an optional description
+
+### Rules
+
+View all active and expired rules. Rules can be deleted individually.
+
+## Examples
+
+### Block specific IP address
+
+**Conditions:**
+- IP Address equals `203.0.113.45`
+
+**Policy:** Block
+
+**Expiry:** 24 hours
+
+**Description:** Blocking detected bot IP
+
+---
+
+### Strict verification for VPN range
+
+**Conditions:**
+- IP Mask equals `10.8.0.0/16`
+
+**Policy:** Image CAPTCHA, 3 rounds
+
+**Expiry:** 7 days
+
+**Description:** Additional verification for VPN traffic
+
+---
+
+### Country-specific policy
+
+**Conditions:**
+- Country Code equals `CN`
+
+**Policy:** Proof of Work, difficulty 4
+
+**Expiry:** 30 days
+
+**Description:** PoW verification for China
+
+---
+
+### Multi-condition rule
+
+**Conditions:**
+- Country Code equals `US`
+- IP Mask equals `1.1.1.0/24`
+
+**Policy:** Block
+
+**Expiry:** 1 hour
+
+**Description:** Block specific range in US during incident
+
+This rule only matches requests that satisfy both the country AND IP mask conditions.
+
+---
+
+### Allow an office network
+
+**Conditions:**
+- IP Mask equals `198.51.100.0/24`
+
+**Policy:** Allow
+
+**Expiry:** 90 days
+
+**Description:** Skip the CAPTCHA for staff on the office network
+
+Your server verifies the token these visitors receive like any other token.
+
+## Rule creation workflow
+
+1. **Navigate** to the Access Control page in the portal
+2. **Choose** **Procaptcha**, then **Add rules**, then **Create rule**
+3. **Add conditions** by selecting field, operator, and entering value
+4. **Configure policy** - choose Blocked, Limited (custom CAPTCHA) or Allowed
+5. **Choose sites** - leave as all sites, or pick the sites the rule applies to
+6. **Set expiry** - choose duration and unit, or Never expires
+7. **Add description** (optional) - explain the rule's purpose
+8. **Submit** the rule
+
+The rule becomes active immediately and begins evaluating incoming requests.
+
+## Rule management
+
+### Viewing rules
+
+The **Rules** view shows all rules with:
+- Description
+- Conditions (field, operator, value)
+- Policy details
+- Expiration date/time
+- Status (active or expired)
+
+### Deleting rules
+
+Rules can be deleted at any time by clicking the "Delete" button in the **Rules** view. Deletion is immediate and cannot be undone.
+
+### Expired rules
+
+Expired rules remain visible in the **Rules** view but are marked as expired. They no longer affect incoming requests. Expired rules can be deleted manually.
+
+## Use cases
+
+### Bot mitigation
+
+Block or restrict known bot IP addresses and user agents:
+
+```typescript
+// Block known bot IP
+IP Address equals "192.0.2.100"
+Policy: Block
+```
+
+### Geographic access control
+
+Apply different policies based on geographic origin:
+
+```typescript
+// Stricter verification for high-risk regions
+Country Code equals "XX"
+Policy: Image CAPTCHA, 5 rounds
+```
+
+### Network-based policies
+
+Apply policies to specific networks or organizations:
+
+```typescript
+// Custom policy for corporate VPN
+IP Mask equals "10.0.0.0/8"
+Policy: Proof of Work, difficulty 3
+```
+
+### Incident response
+
+Quickly respond to active attacks:
+
+```typescript
+// Block attacking subnet during incident
+IP Mask equals "203.0.113.0/24"
+Policy: Block
+Expiry: 1 hour
+```
+
+### Fingerprint-based detection
+
+Target specific browser fingerprints associated with automation:
+
+```typescript
+// Block known bot fingerprint
+JA4 Hash equals "t13d1516h2_8daaf6152771_a278895b5b6a"
+Policy: Block
+```
+
+### ASN-based blocking
+
+Restrict traffic from a whole hosting provider or ISP by AS number:
+
+```typescript
+// Restrict traffic from a cloud hosting ASN
+ASN equals "14061"
+Policy: Proof of Work, difficulty 4.5
+```
+
+## Considerations
+
+### Site scope
+
+A rule applies to **all sites** in your account unless you pick specific sites with the **Sites** picker. For a rule left on all sites, consider:
+- The rule will affect CAPTCHA verification for all your sites
+- Blocking an IP address will block it across all sites
+- Custom CAPTCHA policies will apply to all sites
+- Limit the rule to the sites it is meant for to avoid unintended impacts
+
+### Rule limits
+
+A rule counts once for every site it applies to, so a rule on all sites counts once per site toward your plan's limit. A large number of rules may also impact performance. Consider consolidating rules where possible using IP masks instead of individual IP addresses.
+
+### AND logic
+
+Remember that all conditions within a rule must match. If you need to match requests that satisfy condition A OR condition B, create two separate rules.
+
+### False positives
+
+Be cautious when creating broad rules (e.g., blocking entire countries or large IP ranges) as this may block legitimate users. Start with stricter policies (Image CAPTCHA or PoW) before resorting to complete blocks.
+
+### Testing
+
+Test rules with specific conditions before deploying broadly. Create a rule with a short expiry time and monitor its impact before extending the duration.
+
+### Expiry management
+
+Set appropriate expiry times based on your use case:
+- **Minutes/Hours:** Active incidents, temporary blocks
+- **Days:** Known malicious sources, ongoing threats
+- **Never expires:** Standing policy you will remove by hand
+- **Review regularly:** Check and remove expired rules to keep the rules list clean
+
+## Availability
+
+Access Control Rules come with paid plans: up to 25 rules on Professional and unlimited on Enterprise. They are not available on the Free tier.
