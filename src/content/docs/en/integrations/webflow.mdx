@@ -1,148 +1,114 @@
 ---
 title: Webflow
-description: Add Procaptcha to a Webflow form with the Prosopo Procaptcha app, and check each submission on your own server before you accept it.
+description: Add Procaptcha to your Webflow forms with the Prosopo Procaptcha app. Submissions that fail the captcha are removed from your Webflow form submissions automatically.
 ---
 import { Image } from 'astro:assets';
-import PanelSiteKey from '~/assets/webflow/panel-site-key.png';
-import PanelServer from '~/assets/webflow/panel-server.png';
+import PanelConnect from '~/assets/webflow/panel-connect.png';
+import PanelOptions from '~/assets/webflow/panel-options.png';
 import PanelAdd from '~/assets/webflow/panel-add.png';
+import PanelStatus from '~/assets/webflow/panel-status.png';
 import PanelDomains from '~/assets/webflow/panel-domains.png';
 import PublishedForm from '~/assets/webflow/published-form.png';
-import Blocked from '~/assets/webflow/blocked.png';
 
-This guide adds Procaptcha to a [Webflow](https://webflow.com/) form. Real visitors tick the box and send the form as
-usual. Bots that skip the captcha, or post straight to your form's address, are turned away by your server.
-
-You can try a finished example at [prosopo-webflow-demo.webflow.io](https://prosopo-webflow-demo.webflow.io/).
+The Prosopo Procaptcha app adds Procaptcha to your [Webflow](https://webflow.com/) forms. You set it up in the Webflow
+Designer. There is no code to paste and no server to run. Your forms keep working the Webflow way: Webflow still
+stores your submissions, sends your notification emails and runs your redirects and integrations.
 
 ## How it works
 
-1. The Procaptcha widget sits in your Webflow form. When the visitor passes, it adds a one-time token to the form.
-2. The form sends everything to **your own server** instead of to Webflow.
-3. Your server sends the token and your secret key to Prosopo's
-   [`siteverify`](/en/basics/server-side-verification/) endpoint.
-4. If Prosopo answers `verified: true`, your server accepts the message and passes it on to your inbox or CRM.
-   Otherwise it refuses it.
+1. The app adds the Procaptcha widget to the forms you choose. A visitor who passes it can send the form, and the
+   widget adds its result to the submission in a field called `procaptcha-response`.
+2. Webflow receives the submission as usual.
+3. Prosopo is told about each new submission, checks its `procaptcha-response` with your secret key, and deletes the
+   submission from your Webflow form submissions if the check fails or the field is missing.
 
-Step 2 matters. Webflow's own form handling cannot check a Procaptcha token, so a widget on a form that still sends to
-Webflow stops nothing: a bot can post straight to Webflow's form address.
+Webflow sends its notification email as soon as a submission arrives, before Prosopo can check it. A bot that skips the
+widget and posts straight to Webflow can still trigger that email, although its submission is then deleted. You can
+keep Webflow's own spam protection switched on alongside Procaptcha.
 
 ## What you need
 
-- A Webflow site with a form, on any plan.
-- A Prosopo site key and secret key from the [Prosopo portal](https://portal.prosopo.io).
-- A server that can receive the form. This can be your existing backend, a serverless function or a Cloudflare
-  Worker. The app gives you the code.
+- A Webflow site with a form, on any site plan.
+- A Prosopo account with a site. The [Prosopo portal](https://portal.prosopo.io) shows the site key and secret key.
+  The Free plan covers one site on up to 3 domains and up to 10,000 requests a month. See
+  [pricing](https://prosopo.io/pricing/) for larger plans.
 
-## 1. Install the app
+## 1. Install the app and connect
 
-In the Webflow Designer, open the **Apps** panel, search for **Prosopo Procaptcha** and install it. Then open it from
-the Apps panel.
+1. In the Webflow Designer, open the **Apps** panel, find **Prosopo Procaptcha** and launch it.
+2. On the **Connect** tab, select **Authorize Prosopo**. Webflow opens a new window asking you to let the app read
+   and change your site's custom code and forms. Choose your site and allow it. If no window opens, use the link the
+   panel shows.
+3. Back in the panel, enter your site key and secret key and select **Connect**. The secret key goes to Prosopo only. It
+   is never added to your published pages.
 
-## 2. Enter your site key
+<Image src={PanelConnect} alt="The Connect tab of the Prosopo Procaptcha app in the Webflow Designer" style="margin: 20px auto;"/>
 
-On the **Site key** tab, paste the site key from the Prosopo portal. The site key is safe to publish. Keep the secret
-key on your server.
+Connecting adds one script to your site through Webflow's Custom Code API and subscribes to your site's form
+submissions. You can see the script, **ProsopoProcaptcha**, in your site settings under **Custom code**.
 
-<Image src={PanelSiteKey} alt="The Site key tab of the Prosopo Procaptcha app in the Webflow Designer" style="margin: 20px auto;"/>
+## 2. Choose how the widget looks
 
-## 3. Set up your form handler
+On the **Options** tab, pick a light or dark theme, a language (or leave it to follow the visitor's browser) and
+whether the widget shows a checkbox or checks visitors invisibly when they submit.
 
-On the **Server** tab:
+<Image src={PanelOptions} alt="The Options tab, with theme, language and mode" style="margin: 20px auto;"/>
 
-1. Enter the address that will receive the form, for example `https://api.example.com/contact`.
-2. Copy the handler code for Node.js, PHP or a Cloudflare Worker and add it to your server. It checks the token with
-   Prosopo before it accepts the message.
-3. Set `PROSOPO_SECRET_KEY` on your server to your secret key.
-
-<Image src={PanelServer} alt="The Server tab, with the form handler address and the handler code" style="margin: 20px auto;"/>
-
-The Node.js version looks like this. Replace the marked line with whatever should happen to an accepted message.
-
-```javascript
-import express from "express";
-
-const app = express();
-app.use(express.urlencoded({ extended: false }));
-
-app.post("/contact", async (req, res) => {
-	const token = req.body["procaptcha-response"];
-	const check = await fetch("https://api.prosopo.io/siteverify", {
-		method: "POST",
-		headers: { "content-type": "application/json" },
-		body: JSON.stringify({ secret: process.env.PROSOPO_SECRET_KEY, token }),
-	}).then((r) => r.json());
-	if (!token || check.verified !== true) {
-		return res.status(403).send("Please complete the captcha and try again.");
-	}
-	// Verified: send req.body.name, req.body.email, ... to your inbox or CRM here.
-	res.redirect(303, "https://your-site.webflow.io/thank-you");
-});
-
-app.listen(3000);
-```
-
-Once the form sends to your server, Webflow no longer stores the submissions or sends its notification emails, so your
-handler is where messages go.
-
-## 4. Add the widget to your form
+## 3. Add the widget to a form
 
 1. On the canvas, select any element inside the form you want to protect, such as its submit button.
 2. On the **Add** tab, select **Add widget**.
 
 <Image src={PanelAdd} alt="The Add tab, with the Add widget button" style="margin: 20px auto;"/>
 
-The app adds the widget before the submit button, adds the script that loads it, and sets the form's action to your
-handler's address (Webflow form settings → **Send to** → custom action, POST). The widget does not show on the Designer
-canvas. Publish the site to see it.
+The widget goes in before the submit button. It does not show on the Designer canvas. Repeat for each form you want to
+protect.
 
-## 5. Allow your domains
+## 4. Allow your domains
 
-The widget only loads on domains listed on your site key. The **Domains** tab lists every domain your site publishes
-to, including the `.webflow.io` one. Add each to your site in the Prosopo portal under **Domains**.
+The widget only loads on domains listed on your site in the Prosopo portal. The **Domains** tab lists every domain
+your site publishes to, including the `.webflow.io` one. Add each to your site in the portal under **Domains**.
 
 <Image src={PanelDomains} alt="The Domains tab, listing the site's published domains" style="margin: 20px auto;"/>
 
-## 6. Turn off Webflow's Turnstile
+## 5. Publish and test
 
-Webflow adds Cloudflare Turnstile to every form by default. Once your form sends to your own server, nothing checks
-Turnstile's answer, so it only adds a second captcha to the page. In **Site settings** → **Apps & Integrations** →
-**Cloudflare Turnstile spam protection**, switch off bot blocking and spam filtering.
+Publish your site. The widget appears above the submit button.
 
-## 7. Publish and test
+<Image src={PublishedForm} alt="A published Webflow form with the Procaptcha widget" style="margin: 20px auto;"/>
 
-Publish the site and open the page. The widget appears above the submit button.
+- Tick the box and send the form. The submission appears in your Webflow form submissions.
+- Pressing submit before ticking the box does nothing until the captcha is passed.
 
-<Image src={PublishedForm} alt="A published Webflow contact form with the Procaptcha widget" style="margin: 20px auto;"/>
+## What the app changes on your site
 
-- Tick the box and send the form. Your handler accepts it.
-- Send it without ticking the box. Your handler refuses it.
+- **One script** from a fixed, versioned folder on `js.prosopo.io`, with an integrity hash, added through Webflow's
+  Custom Code API. New versions arrive only as app updates.
+- **A Procaptcha element** in each form you choose. The widget draws its checkbox in a small frame loaded from the same
+  versioned folder.
+- **Requests to Prosopo's servers** when a page with a protected form loads, to fetch a challenge and run a
+  bot-detection check that is downloaded from Prosopo's servers each time.
+- **One extra field**, `procaptcha-response`, in each submission. It shows in your stored submissions and notification
+  emails.
+- **Submission checks**: Prosopo checks each new submission and deletes those that fail. Your form's **Send to**
+  settings list this as a webhook to `api.prosopo.io`.
 
-<Image src={Blocked} alt="The handler refusing a submission that has no Procaptcha token" style="margin: 20px auto;"/>
+## Remove the app
 
-## Without the app
+1. Open the app, go to **Status** and select **Remove**. This takes the script off your site, stops the submission
+   checks, deletes Prosopo's access to your site and removes the Procaptcha elements from your forms.
+2. Publish your site.
+3. Uninstall the app under **Site settings** → **Apps & Integrations**.
 
-You can do the same by hand:
+<Image src={PanelStatus} alt="The Status tab, with the connection details and the Remove button" style="margin: 20px auto;"/>
 
-1. Inside the form, add a **Custom Element** with the tag `div`, the class `procaptcha` and the attribute
-   `data-sitekey` set to your site key. On paid site plans you can use a **Code Embed** instead:
-
-```html
-<div class="procaptcha" data-sitekey="YOUR_SITE_KEY"></div>
-<script type="module" src="https://js.prosopo.io/js/procaptcha.bundle.js" async defer></script>
-```
-
-2. If you used a Custom Element, add a second one after it with the tag `script` and the attributes
-   `type="module"` and `src="https://js.prosopo.io/js/procaptcha.bundle.js"`.
-3. In the form's settings, remove the **Webflow** and **Email Notifications** destinations, then add a **Custom
-   Action** with your handler's address and the method **POST**.
-4. Set up the handler, allow your domains and turn off Turnstile as in steps 3, 5 and 6.
+If you uninstalled the app before selecting **Remove**, install it again and select **Remove**, or email
+[support@prosopo.io](mailto:support@prosopo.io) and we will remove it for you.
 
 ## Troubleshooting
 
-- **The widget does not appear.** Check the page's domain is on your site key's domains in the Prosopo portal, then
-  publish again.
-- **Messages arrive without a captcha check.** The form still sends to Webflow. Check the form's **Send to** setting is
-  your custom action.
-- **Only one widget per page.** If a page has two forms, protect the one bots target. A second widget on the same page
-  would clear the first form's token.
+- **The widget does not appear.** Check the page's domain is listed on your site in the Prosopo portal, then publish
+  again.
+- **Connect says the secret key does not match.** Copy both keys from the same site in the Prosopo portal.
+- **Submissions are not being checked.** Open **Status** in the app. It should say **Connected**. If not, connect
+  again.
