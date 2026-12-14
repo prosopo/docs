@@ -320,11 +320,29 @@ immediately if the provider asks for one.
 
 ### Customising the look
 
-You can match the widget to your site with your own colours, square or rounded corners, and your own font. The
-[Prosopo portal](https://portal.prosopo.io) has an **Appearance** tab in each site's **Settings**. Pick your
-options there, check the live preview, and copy the code it writes for you.
+You can match the widget to your site with your own colours, square or rounded corners, and your own font. There are
+two ways to do it:
+
+- **Save it in the portal.** No code needed, so this is the way to go if a plugin adds the widget for you, such as
+  Mailchimp for WordPress, Contact Form 7 or WPForms.
+- **Set it in your page's code**, with `data-*` attributes or render options. The rest of this section explains how.
 
 <Image src={ThemeDefault} alt="The default light widget, unticked and ticked" style="margin: 20px auto;"/>
+
+#### Saving the look in the portal
+
+In the [Prosopo portal](https://portal.prosopo.io), open your site's **Settings** and go to the **Appearance** tab.
+Pick a theme, colours, corners and a font, check the live preview, and press **Save**. Widgets on your site pick up
+the new look within a couple of minutes. Press **Reset** and then **Save** to go back to the default look.
+
+This works with the widget served from `js.prosopo.io`. If you host your own copy of the widget, or build it from our
+npm packages, set the look in your code instead.
+
+Code on your page wins over what you save in the portal, one setting at a time. For example, if you save a green
+primary colour in the portal and your page sets `data-shape="square"`, the widget is green with square corners. If
+your page also sets `data-palette-primary`, the colour on your page is used.
+
+The tab also writes the matching code for you to copy, if you would rather keep the look in your page.
 
 #### Colours
 
