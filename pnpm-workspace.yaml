@@ -25,6 +25,14 @@ overrides:
   rollup@>=4.0.0 <4.59.0: ^4.59.0
   source-map-js@>=1.0.0 <1.2.2: ^1.2.2
 
+# GHSA-mrhx-c7xc-m3w5 (Zod below 4.6.6) has no patched 3.x release.
+# @prosopo/types pins Zod 3 and reaches us through @prosopo/widget-appearance,
+# which only renders the appearance editor: nothing on the docs site validates
+# outside input. Remove once prosopo/captcha#3968 moves @prosopo/types on.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-mrhx-c7xc-m3w5
+
 minimumReleaseAgeExclude:
   - '@prosopo/account@2.8.146'
   - '@prosopo/fingerprint@2.8.34'
