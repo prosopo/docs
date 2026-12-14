@@ -40,8 +40,8 @@ importers:
         specifier: 4.5.10
         version: 4.5.10
       '@prosopo/widget-appearance':
-        specifier: 0.1.0
-        version: 0.1.0(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)
+        specifier: 0.2.0
+        version: 0.2.0(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)
       husky:
         specifier: 9.1.7
         version: 9.1.7
@@ -1395,16 +1395,16 @@ packages:
     resolution: {integrity: sha512-tOPdkMye3iuXnuFtdNg5+iSu7Cz9LRL8z5psMuZpUpThMYChGsS2pDFtNvXOKU8ohhO+frY9VdJ9VBg1WL9Iug==}
     engines: {node: '>=18'}
 
-  '@prosopo/account@2.8.146':
-    resolution: {integrity: sha512-PeErdmegaUiC6sSOztL0QLUe1g2g14lgKHy47G9PyZ6injkJWL/fnTRvq2Z9nJWbZUFgBI28NSY+i7ybW9ehFA==}
+  '@prosopo/account@2.8.147':
+    resolution: {integrity: sha512-8ADiQIruv/SM6wUgKr3cq05ScFEs6Rg7Vso2MmV36m4ncZYUX18RmnQ7bVHtyfLUCqGvuoVX+2bvyKCRFU+MQA==}
     engines: {node: ^24}
 
   '@prosopo/common@3.3.2':
     resolution: {integrity: sha512-TpG5djsisoBydjnGiCsbAH2dOFdSOSLzsVUUlGITwoAL9hb1UqL1zdq5s9NGyDO9n1g5WmpDyjZImrva03kBxg==}
     engines: {node: ^24}
 
-  '@prosopo/fingerprint@2.8.34':
-    resolution: {integrity: sha512-/LpgGwOWuImvQjs3kgoBOy7ihNclrVCpPfdlP5WIPsqPz3MK9xRmIucagVI6YtPEek2uwZDUKc5cuZ92BpSexw==}
+  '@prosopo/fingerprint@2.8.35':
+    resolution: {integrity: sha512-9lUIxDUJ0B/38JLoL+UjIBirOiFc/glml3p8sNlv2TG69he6t/BaWR+JDIQABo6ZyI3DBE6sgSp6GdAMSelIPw==}
     engines: {node: ^24}
 
   '@prosopo/fingerprintjs@5.3.0':
@@ -1423,8 +1423,8 @@ packages:
     resolution: {integrity: sha512-b69X1kQwzaej/RFUTbijleYtECjjvJ01x9I55hCcuil0kD0e0WFmO8UyvAarMqCONPss5SbXzcx6nsp36FO6JQ==}
     engines: {node: ^24}
 
-  '@prosopo/procaptcha-common@2.23.27':
-    resolution: {integrity: sha512-qntrHoTOYliX3wqGd8plxZUMuyOxkwIEG03gTtlESn5zIA0m10u8uHpu/FfHeGbotPgy0CQOraX1siVUzO0SDw==}
+  '@prosopo/procaptcha-common@2.23.28':
+    resolution: {integrity: sha512-O5XvePUoXWT9b7bqI+lflH9yN0VYVzF8PNbjUZTFs1AuW8z6s90N9AcLr5VZJNw3EKwGIQGQPasb1Hs6NUJ0XA==}
     engines: {node: ^24}
 
   '@prosopo/result@0.1.0':
@@ -1443,8 +1443,8 @@ packages:
     resolution: {integrity: sha512-bPy6BbGKgd+iIShJYPoWDg80QbGJuQInzFjGci2ljTQMYTphdp/00cZ5eONagnH286OyxycHPj5rsya9iIoQ1g==}
     engines: {node: ^24}
 
-  '@prosopo/widget-appearance@0.1.0':
-    resolution: {integrity: sha512-xOzaTTigmwLDzBffzRgQOXLNrmoQiWXgTAl6TngmTQI+rEKMW13xNPhVT9Qo2Lbt43R6BV29OghnLuSuBzQ+jQ==}
+  '@prosopo/widget-appearance@0.2.0':
+    resolution: {integrity: sha512-2Z9YdfjoKJU1cDb1dPmbozIjvsqNjAyCDfbm7EM6rOo+QYn9trWjqt42nuEqZXD0KFc/k8LVHxjbuMLhHxuslQ==}
     engines: {node: ^24}
 
   '@prosopo/widget-skeleton@2.11.4':
@@ -6382,7 +6382,7 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@prosopo/account@2.8.146(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)':
+  '@prosopo/account@2.8.147(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)':
     dependencies:
       '@polkadot/extension-base': 0.64.1
       '@polkadot/extension-dapp': 0.64.1(@polkadot/api@17.0.2)(@polkadot/util-crypto@14.0.3(@polkadot/util@14.0.3))(@polkadot/util@14.0.3)
@@ -6390,7 +6390,7 @@ snapshots:
       '@polkadot/util': 14.0.3
       '@polkadot/util-crypto': 14.0.3(@polkadot/util@14.0.3)
       '@prosopo/common': 3.3.2
-      '@prosopo/fingerprint': 2.8.34(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)
+      '@prosopo/fingerprint': 2.8.35(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)
       '@prosopo/keyring': 2.10.43(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)
       '@prosopo/types': 5.37.0(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)
       '@prosopo/util': 3.8.2
@@ -6404,7 +6404,7 @@ snapshots:
 
   '@prosopo/common@3.3.2': {}
 
-  '@prosopo/fingerprint@2.8.34(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)':
+  '@prosopo/fingerprint@2.8.35(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)':
     dependencies:
       '@prosopo/fingerprintjs': 5.3.0
       '@prosopo/types': 5.37.0(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)
@@ -6454,9 +6454,9 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@prosopo/procaptcha-common@2.23.27(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)':
+  '@prosopo/procaptcha-common@2.23.28(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)':
     dependencies:
-      '@prosopo/account': 2.8.146(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)
+      '@prosopo/account': 2.8.147(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)
       '@prosopo/load-balancer': 2.12.4(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)
       '@prosopo/locale': 3.14.8(typescript@5.0.2)
       '@prosopo/types': 5.37.0(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)
@@ -6510,9 +6510,9 @@ snapshots:
       seedrandom: 3.0.5
       url: 0.11.4
 
-  '@prosopo/widget-appearance@0.1.0(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)':
+  '@prosopo/widget-appearance@0.2.0(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)':
     dependencies:
-      '@prosopo/procaptcha-common': 2.23.27(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)
+      '@prosopo/procaptcha-common': 2.23.28(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)
       '@prosopo/types': 5.37.0(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)
       '@prosopo/widget-skeleton': 2.11.4(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)
     transitivePeerDependencies:
