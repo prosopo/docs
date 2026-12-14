@@ -2,7 +2,6 @@ import { unified } from '@astrojs/markdown-remark';
 import { defineConfig, sharpImageService } from 'astro/config';
 import { makeLocalesConfig } from './config/locales';
 import { makeSidebar } from './config/sidebar';
-import { rehypeAutolink } from './plugins/rehype-autolink';
 import { rehypeIntentLinks } from './plugins/rehype-intent-links';
 import { rehypeTasklistEnhancer } from './plugins/rehype-tasklist-enhancer';
 import { remarkFallbackLang } from './plugins/remark-fallback-lang';
@@ -32,7 +31,6 @@ export default defineConfig({
 				EditLink: './src/components/starlight/EditLink.astro',
 				Footer: './src/components/starlight/Footer.astro',
 				Head: './src/components/starlight/Head.astro',
-				MarkdownContent: './src/components/starlight/MarkdownContent.astro',
 				TableOfContents: './src/components/starlight/TableOfContents.astro',
 				PageSidebar: './src/components/starlight/PageSidebar.astro',
 				SiteTitle: './src/components/starlight/SiteTitle.astro',
@@ -82,8 +80,6 @@ export default defineConfig({
 		],
 		rehypePlugins: [
 			rehypeSlug,
-			// This adds links to headings
-			...rehypeAutolink(),
 			// Tweak GFM task list syntax
 			rehypeTasklistEnhancer(),
 			rehypeIntentLinks(),
