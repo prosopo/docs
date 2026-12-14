@@ -3,8 +3,8 @@ title: Client-side rendering
 description: Render the Procaptcha widget on your website using the Procaptcha JavaScript resource.
 ---
 import GetSiteKey from '~/components/GetSiteKey.astro';
+import AppearanceEditor from '~/components/AppearanceEditor.astro';
 import {Image} from 'astro:assets';
-import ThemeDefault from '~/assets/widget-theme-default.png';
 import ThemePrimarySquare from '~/assets/widget-theme-primary-square.png';
 import ThemeDarkFont from '~/assets/widget-theme-dark-font.png';
 import ThemeFullPalette from '~/assets/widget-theme-full-palette.png';
@@ -327,7 +327,12 @@ two ways to do it:
   Mailchimp for WordPress, Contact Form 7 or WPForms.
 - **Set it in your page's code**, with `data-*` attributes or render options. The rest of this section explains how.
 
-<Image src={ThemeDefault} alt="The default light widget, unticked and ticked" style="margin: 20px auto;"/>
+#### Try it
+
+Pick a look below. The preview is the real widget, and the code under it is ready to paste into your page. The same
+editor is in the portal's **Appearance** tab, where you can save the look instead.
+
+<AppearanceEditor />
 
 #### Saving the look in the portal
 
