@@ -141,6 +141,7 @@ following fields:
 | placement            | string             | Where a challenge opens. The default is `popup`, centred over the page. Set `float` to anchor the challenge to the widget and leave the page usable behind it. See [Choosing where the challenge opens](#choosing-where-the-challenge-opens). | ✗        |
 | bind                 | string             | A CSS selector for a button on your page that triggers this widget's challenge, so the widget can sit in one place and be driven by your form's own submit button. See [Binding a button to the widget](#binding-a-button-to-the-widget). | ✗        |
 | startMode            | string             | When the widget starts working. The default is `auto`, which starts on page load. Set `manual` to render the checkbox immediately but defer all detection and network activity until you call `window.procaptcha.start()` or the user clicks the checkbox. See [Controlling when the widget starts](#controlling-when-the-widget-starts). | ✗        |
+| region               | string             | Keep the widget's traffic on Prosopo servers in one region. The only value is `eu`. See [Keeping captcha traffic in the EU](#keeping-captcha-traffic-in-the-eu). | ✗        |
 
 ### Data attributes
 
@@ -317,6 +318,29 @@ In [invisible mode](/en/basics/invisible-captcha/), `execute()` also starts a ma
 immediately if the provider asks for one.
 
 
+
+### Keeping captcha traffic in the EU
+
+By default the widget uses whichever Prosopo server is closest to the visitor, which may be outside the EU. Set `region` to `eu` to use only servers in the EU:
+
+```html
+<div class="procaptcha" data-sitekey="your_site_key" data-region="eu"></div>
+```
+
+or, with explicit rendering:
+
+```javascript
+window.procaptcha.render(document.getElementById('procaptcha-container'), {
+    siteKey: 'your_site_key',
+    region: 'eu',
+})
+```
+
+With `region` set, the widget only talks to servers in the EU, including when it retries after an error. If no EU server is available, the CAPTCHA shows an error rather than falling back to a server elsewhere.
+
+The widget is only half of it. To keep verification in the EU as well, send your server-side verification to `https://eu-api.prosopo.io/siteverify` instead of `https://api.prosopo.io/siteverify`. See [Server-side verification](/en/basics/server-side-verification/).
+
+An unrecognised value is ignored, and the widget logs an error to the browser console and carries on as if `region` were not set.
 
 ### Customising the look
 

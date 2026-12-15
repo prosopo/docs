@@ -18,6 +18,8 @@ EU-only and US-only endpoints are also available if you prefer your data to be p
 - https://eu-api.prosopo.io/siteverify
 - https://us-api.prosopo.io/siteverify
 
+To keep all of your CAPTCHA traffic in the EU, use `https://eu-api.prosopo.io/siteverify` together with the widget's `region` option set to `eu`. See [Keeping captcha traffic in the EU](/en/basics/client-side-rendering/#keeping-captcha-traffic-in-the-eu).
+
 The endpoint expects a POST request with the `procaptcha-response` token. You must also pass your **secret key**, which you can obtain by [logging in to our customer portal](https://portal.prosopo.io).
 
 A simple test will look like this, where `token` is the value of the `procaptcha-response` field (the token string
