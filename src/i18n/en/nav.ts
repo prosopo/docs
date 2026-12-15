@@ -24,6 +24,7 @@ export default [
     {text: 'Verify on your server', slug: 'basics/server-side-verification', key: 'basics/server-side-verification'},
     {text: 'Test site keys', slug: 'basics/test-keys', key: 'basics/test-keys'},
     {text: 'Content Security Policy', slug: 'basics/content-security-policy', key: 'basics/content-security-policy'},
+    {text: 'Keep data in the EU', slug: 'advanced/data-residency', key: 'advanced/data-residency'},
     {text: 'Integrations', header: true, type: 'learn', key: 'integrations-group', collapsed: true},
     {text: 'React', slug: 'framework-integrations/react-integration', key: 'framework-integrations/react-integration'},
     {text: 'Angular', slug: 'framework-integrations/angular-integration', key: 'framework-integrations/angular-integration'},

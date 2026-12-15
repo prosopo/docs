@@ -1,0 +1,58 @@
+---
+title: Keep data in the EU
+description: Keep a site's captcha traffic and verification on servers in the EU, using the widget's region option and the EU verification endpoint.
+---
+
+If your site must keep its visitors' data inside the EU, change two things. Each one covers half of the journey, so you
+need both.
+
+| Step | What it keeps in the EU | Setting |
+| --- | --- | --- |
+| 1. The widget | Every request the visitor's browser makes to Prosopo while solving the CAPTCHA | `data-region="eu"` or `region: "eu"` |
+| 2. Your server | The `/siteverify` call your server makes to check the token | `https://eu-api.prosopo.io/siteverify` |
+
+## 1. The widget
+
+Add `data-region="eu"` to the widget:
+
+```html
+<div class="procaptcha" data-sitekey="your_site_key" data-region="eu"></div>
+```
+
+Or pass `region` when you render it yourself:
+
+```javascript
+render(document.getElementById('procaptcha-container'), {
+    siteKey: 'your_site_key',
+    region: 'eu',
+})
+```
+
+The widget then only talks to Prosopo servers in the EU. That includes a retry after an error: a retry picks another EU
+server, never one elsewhere. If no EU server can be reached, the widget shows an error instead of falling back to a
+server outside the EU.
+
+An unsupported value is ignored, and the widget logs it to the browser console.
+
+## 2. Your server
+
+Send the token to the EU endpoint instead of `api.prosopo.io`:
+
+```bash
+curl --location 'https://eu-api.prosopo.io/siteverify' \
+--header 'Content-Type: application/json' \
+--data '{"token": "PROCAPTCHA-RESPONSE", "secret": "your_secret_key"}'
+```
+
+The request, the response and everything else is the same as in
+[Verify on your server](/en/basics/server-side-verification/). The EU endpoint checks the token with the EU server that
+issued it.
+
+## Checking it works
+
+With the widget on your page, open your browser's developer tools at the **Network** tab and solve the CAPTCHA. Every
+request to Prosopo goes to `eu.pronode.prosopo.io` or to a `pronodeN.prosopo.io` server that it hands you. The token
+your server receives verifies through `eu-api.prosopo.io`.
+
+You can try the whole flow without using up your quota with the
+[always-pass test key](/en/basics/test-keys/).

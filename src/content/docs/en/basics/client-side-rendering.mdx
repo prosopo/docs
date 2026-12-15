@@ -140,6 +140,7 @@ following fields:
 | sessionId            | string             | Your own session identifier for this user. Pass the same value to your server-side verification call and the token will only verify if it was earned in that session. See [Session correlation](#session-correlation). | ✗        |
 | placement            | string             | Where a challenge opens. The default is `popup`, centred over the page. Set `float` to anchor the challenge to the widget and leave the page usable behind it. See [Choosing where the challenge opens](#choosing-where-the-challenge-opens). | ✗        |
 | bind                 | string             | A CSS selector for a button on your page that triggers this widget's challenge, so the widget can sit in one place and be driven by your form's own submit button. See [Binding a button to the widget](#binding-a-button-to-the-widget). | ✗        |
+| region               | string             | Keep this site's captcha traffic on servers in one region. The only value is `eu`. See [Keep data in the EU](/en/advanced/data-residency/). | ✗        |
 | startMode            | string             | When the widget starts working. The default is `auto`, which starts on page load. Set `manual` to render the checkbox immediately but defer all detection and network activity until you call `window.procaptcha.start()` or the user clicks the checkbox. See [Controlling when the widget starts](#controlling-when-the-widget-starts). | ✗        |
 
 ### Data attributes
