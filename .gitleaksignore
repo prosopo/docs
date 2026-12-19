@@ -1,0 +1,51 @@
+# Findings that are not secrets. Each line is a gitleaks fingerprint (commit:file:rule:line).
+# YOUR_API_KEY placeholder in a curl example
+ab868e9e0c86051246b76ea59f9a5ca276b0788a:src/content/docs/en/advanced/api.mdx:curl-auth-header:345
+# YOUR_API_KEY placeholder in a curl example
+ab868e9e0c86051246b76ea59f9a5ca276b0788a:src/content/docs/en/advanced/api.mdx:curl-auth-header:348
+# nav label, not a secret
+2acce4ce41c121bc633e3e54e2eb7a24ac524ada:src/i18n/en/nav.ts:generic-api-key:31
+# YOUR_API_KEY placeholder in a curl example
+b4318f6c0d7da0f8ae3738fb21ffac901e2dfa11:src/content/docs/en/advanced/api.mdx:curl-auth-header:208
+# nav label, not a secret
+c64971926e020965018d4ae418dd26011caa87c7:src/i18n/en/nav.ts:generic-api-key:181
+# public site key / test key in an example
+8562ee3bbb73da7d525f12fdd15f02604f412062:src/content/docs/en/self-hosting/index.mdx:generic-api-key:62
+# YOUR_API_KEY placeholder in a curl example
+9c55f9d154d6ab8c03655f706fea400684c56470:src/content/docs/en/advanced/api.mdx:curl-auth-header:32
+# YOUR_API_KEY placeholder in a curl example
+9c55f9d154d6ab8c03655f706fea400684c56470:src/content/docs/en/advanced/api.mdx:curl-auth-header:138
+# public site key / test key in an example
+7264cbebb2b33fd32fe640986756109e3d4f9668:src/content/docs/en/basics/demo-keys.mdx:generic-api-key:65
+# public site key / test key in an example
+7264cbebb2b33fd32fe640986756109e3d4f9668:src/content/docs/en/basics/demo-keys.mdx:generic-api-key:80
+# public site key / test key in an example
+7264cbebb2b33fd32fe640986756109e3d4f9668:src/content/docs/en/basics/demo-keys.mdx:generic-api-key:94
+# public site key / test key in an example
+035a9f3d288a40f78f1d6e380eaac3eb6c65066c:src/content/docs/en/basics/test-keys.mdx:generic-api-key:34
+# YOUR_API_KEY placeholder in a curl example
+4bfc85fc907fa7fc1cc401cfecb844f9c4efbba2:src/content/docs/en/advanced/api-keys.mdx:curl-auth-header:91
+# public search-widget key
+613cf8256b80149611f34f671a545c1d5b8ffbf4:src/components/starlight/Search.astro:generic-api-key:33
+# sample token in a guide
+43ca8124b8242b2ce9361876fd47fa5388f74717:src/content/docs/fr/guides/ecommerce.mdx:generic-api-key:62
+# sample token in a guide
+28336b3bc931767ee52f9ce9d5aab482a502d7aa:src/content/docs/ko/guides/ecommerce.mdx:generic-api-key:62
+# sample token in a guide
+b8b474becc21c503c3b4cae7de3672d9dce6543f:src/content/docs/ru/guides/ecommerce.mdx:generic-api-key:63
+# sample token in a guide
+7710bf7e55e5be6bc2b1713cba93cac2f50ac035:src/content/docs/zh-cn/guides/ecommerce.mdx:generic-api-key:62
+# sample token in a guide
+510c67d682ce2cfd5a3d12bb7c95bbaab84279d8:src/content/docs/en/guides/ecommerce.mdx:generic-api-key:62
+# sample token in a guide
+000be8b6d99467d32c72d3d8ac7c9d44eab64128:src/content/docs/es/guides/ecommerce.mdx:generic-api-key:62
+# public search-widget key
+582f257ce694c4025fe1b9c20085ece912503ed7:src/components/Header/Search.tsx:generic-api-key:72
+# Google's own key embedded in a Lighthouse report; file deleted 2023
+f71443fdad8f691b6357d0af6f2ee3fd2fc86f04:public/lighthouse/docusaurus.html:gcp-api-key:31
+# Google's own key embedded in a Lighthouse report; file deleted 2023
+f71443fdad8f691b6357d0af6f2ee3fd2fc86f04:public/lighthouse/docusaurus.html:gcp-api-key:31
+# Google's own key embedded in a Lighthouse report; file deleted 2023
+24e8683634aedc71023f00226ff5c024dd71aeaf:src/pages/lighthouse/docusaurus.astro:gcp-api-key:31
+# Google's own key embedded in a Lighthouse report; file deleted 2023
+24e8683634aedc71023f00226ff5c024dd71aeaf:src/pages/lighthouse/docusaurus.astro:gcp-api-key:31

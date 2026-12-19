@@ -1,0 +1,72 @@
+---
+title: "Convert Pro"
+description: "Convert-Pro-Unterstützung."
+---
+import {Image} from 'astro:assets';
+import ActiveIntegrations from '~/assets/wp-convert-pro-active-integrations.png';
+import Popup from '~/assets/wp-convert-pro-popup.png';
+import Inline from '~/assets/wp-convert-pro-inline.png';
+import Validation from '~/assets/wp-convert-pro-validation.png';
+import Editor from '~/assets/wp-convert-pro-editor.png';
+
+Das Procaptcha-Plugin schützt die Formulare in [Convert Pro](https://www.convertpro.net/)-Designs: Inline-Formulare, modale Pop-ups, Slide-ins und die übrigen Design-Typen.
+
+## 1. Einrichtung
+
+Eine Einrichtung pro Formular ist nicht nötig: Jedes Convert-Pro-Design mit Formularfeldern ist geschützt, sobald beide Plugins aktiv sind. So prüfen Sie, ob die Integration aktiv ist:
+
+1. Öffnen Sie die Einstellungen des Procaptcha-Plugins
+2. Wechseln Sie zum Tab "Active Integrations"
+3. Prüfen Sie, ob **Convert Pro** aufgeführt ist
+
+<Image src={ActiveIntegrations} alt={'Convert Pro im Tab Active Integrations der Procaptcha-Plugin-Einstellungen'} style="margin: 20px auto;"/>
+
+## 2. Das Widget platzieren
+
+Convert-Pro-Designs sind Flächen fester Größe, auf denen jedes Feld positioniert ist. Sie bestimmen daher selbst, wo das Widget erscheint:
+
+1. Öffnen Sie das Design im Convert-Pro-Editor
+2. Ziehen Sie ein **HTML**-Element auf das Design
+3. Geben Sie Folgendes in sein Feld **Enter HTML** ein:
+
+```html
+<div class="prosopo-procaptcha-convert-pro">Procaptcha</div>
+```
+
+4. Positionieren Sie das Element an der Stelle des Widgets, geben Sie ihm etwa 300 × 80 Pixel (die Größe des Widgets) und speichern Sie das Design
+
+Das Wort "Procaptcha" zeigt nur im Editor, wo das Element liegt: Auf der Seite wird es durch das Widget ersetzt.
+
+<Image src={Editor} alt={'Der Convert-Pro-Editor mit einem HTML-Element, das den Procaptcha-Platzhalter unter dem E-Mail-Feld enthält'} style="margin: 20px auto;"/>
+
+<Image src={Popup} alt={'Ein modales Convert-Pro-Pop-up mit dem Procaptcha-Widget unter dem Download-Button'} style="margin: 20px auto;"/>
+
+<Image src={Inline} alt={'Ein Convert-Pro-Inline-Formular mit dem Procaptcha-Widget unter dem E-Mail-Feld'} style="margin: 20px auto;"/>
+
+Designs ohne Platzhalter sind trotzdem geschützt, das Widget wird dann vom Plugin platziert:
+
+* **Inline-Designs** (im Inhalt, vor oder nach einem Beitrag sowie Widgets): direkt unter dem Formular, im Seitenfluss.
+* **Pop-ups und Slide-ins**: direkt neben dem Design, im Schritt mit dem Absende-Button, sodass es sich mit dem Design öffnet und schließt. Sitzt das Design am unteren Bildschirmrand, wird das Widget darüber angezeigt, sonst darunter.
+
+Designs werden mit der Seite ausgegeben und nur bis zu ihrem Auslöser ausgeblendet. Das Widget ist also bereit, wann immer sich ein Pop-up öffnet: beim Laden der Seite, nach einer Verzögerung, beim Scrollen oder bei Exit-Intent.
+
+## 3. Validierung
+
+Ein Formular, das ohne gelöstes Captcha abgeschickt wird, zeigt die Meldung "Please verify that you are human" unter dem Widget an und wird nicht gesendet.
+
+<Image src={Validation} alt={'Die Procaptcha-Validierungsmeldung unter dem Widget in einem Convert-Pro-Pop-up'} style="margin: 20px auto;"/>
+
+Auf dem Server wird das Captcha-Token geprüft, bevor Convert Pro die Übermittlung verarbeitet, und zwar für beide Arten von Designs:
+
+* Designs ohne Mailer, die Ihnen den Lead per E-Mail senden (die Aktion `cp_v2_notify_admin`)
+* Designs, die über das Convert Pro Addon mit einem Mailer verbunden sind (die Aktion `cp_v2_add_subscriber`)
+
+Eine Übermittlung mit fehlendem oder ungültigem Token wird abgelehnt, und die Meldung erscheint im Fehler-Tooltip des Designs. Nach jeder Übermittlung wird das Widget zurückgesetzt, da ein gelöstes Captcha nur einmal geprüft werden kann.
+
+:::note[Angemeldete Besucher]
+Wie bei den anderen Integrationen wird das Captcha für angemeldete Benutzer übersprungen, sofern es nicht im Tab "General" der Procaptcha-Einstellungen für sie aktiviert ist.
+:::
+
+**Verwandte Blog-Artikel**
+
+* [How to add CAPTCHA to Convert Pro](https://prosopo.io/wordpress/how-to-add-captcha-to-convert-pro/)
