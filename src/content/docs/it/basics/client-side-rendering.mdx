@@ -12,6 +12,8 @@ Prima di tutto, deve includere la risorsa JavaScript Procaptcha da qualche parte
 
 Ora, può renderizzare il widget Procaptcha implicitamente o esplicitamente.
 
+<span id="implicit-rendering"></span>
+
 ## Rendering implicito
 
 Aggiunga un contenitore DOM vuoto dove il widget Procaptcha sarà inserito automaticamente. Il contenitore è tipicamente un `<div>` (ma può essere qualsiasi elemento) e deve avere la classe `procaptcha` e un attributo `data-sitekey` impostato sulla sua site key pubblica.
@@ -46,6 +48,8 @@ Ecco un esempio completo dove Procaptcha viene utilizzato per proteggere un form
     </body>
 </html>
 ```
+
+<span id="explicit-rendering"></span>
 
 ## Rendering esplicito
 
@@ -93,6 +97,8 @@ document.getElementById('procaptcha-script').addEventListener('load', function (
     })
 })
 ```
+
+<span id="procaptcha-options"></span>
 
 ## Opzioni Procaptcha
 
