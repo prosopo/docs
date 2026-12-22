@@ -42,8 +42,8 @@ When Prosopo returns `x-prosopo-decision: block`, the response is a `403` with t
 
 Common block sources:
 
-- **IP category**: the client IP was flagged as `tor`, `abuser`, `proxy`, etc., and your Portal has that category set to `block`. Change on your [Prosopo dashboard](https://portal.prosopo.io/) under Site settings, IP category rules.
-- **Access rule**: an operator-added rule matched the request (IP CIDR, ASN, User-Agent, JA4, country). Change on your dashboard under Access rules.
+- **IP category**: the client IP was flagged as `tor`, `abuser`, `proxy`, etc., and your Portal has that category set to `block`. Change on your [Prosopo dashboard](https://portal.prosopo.io/) under **Protect**, on your instance's **Traffic filter** tab.
+- **Access rule**: an operator-added rule matched the request (IP CIDR, ASN, User-Agent, JA4, country). Change on your dashboard under **Protect → Access rules**.
 - **Risk score above threshold**: the verdict from the risk engine crossed the configured block threshold (default `0.85`). Investigate the individual rules that fired via the verdict audit log. Your account manager can pull the row from the `X-Prosopo-Request-Id`.
 
 ## `HTTP 526` from the worker to Prosopo

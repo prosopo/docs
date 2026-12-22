@@ -180,8 +180,8 @@ lets someone else call you.
 ### Creating a partner API key
 
 1. Log in to the [Prosopo Portal](https://portal.prosopo.io)
-2. Go to **Access control**, choose **Protect**, then **Rules**
-3. In **Partner API keys**, fill in:
+2. Go to **Protect → Access rules**, then the **Partner API keys** tab
+3. Fill in:
    - **Partner name**: who the key is for, e.g. "Acme image search". It is shown against their traffic in
      your Protect verdicts.
    - **Requests per minute**: the most the key may make, counted across all of Protect's nodes. The default
@@ -260,4 +260,4 @@ API keys should only be used in server-side code. Never embed them in frontend J
 
 ### Monitor usage
 
-Review the Audit page and traffic analytics to detect any unexpected API key usage patterns that could indicate a compromised key.
+Review the CAPTCHA audit and traffic analytics to detect any unexpected API key usage patterns that could indicate a compromised key.
