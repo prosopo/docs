@@ -1,5 +1,5 @@
 ---
-import { Icon } from '@astrojs/starlight/components';
+import { BookOpen, Pencil } from '@lucide/astro';
 import Default from '@astrojs/starlight/components/TableOfContents.astro';
 import { useTranslations } from '../../i18n/util';
 
@@ -15,12 +15,12 @@ const t = useTranslations(Astro);
 			<ul>
 				<li>
 					<a href={`/${locale}/contribute/`}>
-						<Icon name="open-book" /> {t('rightSidebar.contribute')}
+						<BookOpen size="1em" aria-hidden="true" /> {t('rightSidebar.contribute')}
 					</a>
 				</li>
 				<li>
 					<a href={editUrl}>
-						<Icon name="pencil" /> {t('rightSidebar.editPage')}
+						<Pencil size="1em" aria-hidden="true" /> {t('rightSidebar.editPage')}
 					</a>
 				</li>
 			</ul>
