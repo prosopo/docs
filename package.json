@@ -90,6 +90,8 @@
     "unist-util-walker": "1.0.0"
   },
   "dependencies": {
+    "@fontsource-variable/open-sans": "5.3.1",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@astrojs/check": "0.9.12",
     "@astrojs/markdown-remark": "7.3.5",
     "@astrojs/sitemap": "3.7.4",
