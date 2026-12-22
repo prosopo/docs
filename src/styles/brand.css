@@ -1,3 +1,6 @@
+@import "@fontsource-variable/open-sans/wght.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
+
 /* Mirrors captcha-private packages/tailwind-preset (colors.js, index.js) and the website's dark theme — keep in sync. */
 
 :root {
@@ -23,9 +26,9 @@
 	--dark-text-muted: #8d87ad;
 	--dark-tint: rgba(242, 132, 171, 0.14);
 
-	--sl-font: 'Open Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+	--sl-font: 'Open Sans Variable', 'Open Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
 		sans-serif;
-	--sl-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+	--sl-font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
 
 	/* Dark is the default theme, matching the website. */
 	--sl-color-accent-low: #3a1530;
