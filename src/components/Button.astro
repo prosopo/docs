@@ -1,15 +1,13 @@
 ---
-import { Icon } from '@astrojs/starlight/components';
 import type { HTMLAttributes } from 'astro/types';
 import { linkIntent } from '~/util/intent';
-type IconName = Parameters<typeof Icon>[0]['name'];
 
 interface Props extends Omit<HTMLAttributes<'a'>, 'href'> {
 	variant?: 'primary' | 'secondary' | 'minimal';
 	size?: 'responsive' | 'small';
 	link: string;
 	intent?: string;
-	icon?: undefined | { type: 'icon'; name: IconName } | { type: 'raw'; html: string };
+	icon?: undefined | { type: 'raw'; html: string };
 }
 
 const {
@@ -30,7 +28,6 @@ const {
 	data-intent={intent || linkIntent(link) || undefined}
 >
 	<slot />
-	{icon?.type === 'icon' && <Icon name={icon.name} size="1.5em" />}
 	{icon?.type === 'raw' && <Fragment set:html={icon.html} />}
 </a>
 

@@ -1,0 +1,37 @@
+---
+import config from 'virtual:starlight/user-config';
+import { siDiscord, siGithub, type SimpleIcon } from 'simple-icons';
+
+// Brand logos come from Simple Icons so the docs share one icon source with the
+// portal and website instead of Starlight's built-in set.
+const BRANDS: Record<string, SimpleIcon> = { github: siGithub, discord: siDiscord };
+
+const links = (config.social || []).map((link) => {
+	const brand = BRANDS[link.icon];
+	if (!brand) throw new Error(`No Simple Icons logo for social icon "${link.icon}"`);
+	return { ...link, path: brand.path };
+});
+---
+
+{links.map(({ label, href, path }) => (
+	<a {href} rel="me" class="sl-flex">
+		<span class="sr-only">{label}</span>
+		<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d={path} /></svg>
+	</a>
+))}
+
+<style>
+	a {
+		color: var(--sl-color-text-accent);
+		padding: 0.5em;
+		margin: -0.5em;
+	}
+	a:hover {
+		color: var(--sl-color-white);
+	}
+	svg {
+		width: 1em;
+		height: 1em;
+		overflow: visible;
+	}
+</style>

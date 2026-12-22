@@ -1,11 +1,11 @@
 ---
-import { Icon } from '@astrojs/starlight/components';
+import { Moon, Sun } from '@lucide/astro';
 ---
 
 <starlight-theme-select>
 	<button type="button" aria-label="Switch between light and dark mode" title="Switch between light and dark mode">
-		<Icon name="sun" class="icon-sun" />
-		<Icon name="moon" class="icon-moon" />
+		<Sun class="icon-sun" aria-hidden="true" />
+		<Moon class="icon-moon" aria-hidden="true" />
 	</button>
 </starlight-theme-select>
 

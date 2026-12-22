@@ -45,6 +45,9 @@ importers:
       '@fontsource/ibm-plex-mono':
         specifier: 4.5.10
         version: 4.5.10
+      '@lucide/astro':
+        specifier: 1.92.0
+        version: 1.92.0(astro@7.4.6(@astrojs/markdown-remark@7.3.5(supports-color@8.1.1))(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.19.1)(yaml@2.9.1))
       '@prosopo/widget-appearance':
         specifier: 0.2.0
         version: 0.2.0(@polkadot/api@17.0.2)(@polkadot/wasm-util@7.5.4(@polkadot/util@14.0.3))(typescript@5.0.2)
@@ -63,6 +66,9 @@ importers:
       sharp:
         specifier: 0.35.5
         version: 0.35.5(@types/node@24.19.2)
+      simple-icons:
+        specifier: 16.41.0
+        version: 16.41.0
     devDependencies:
       '@babel/core':
         specifier: 7.18.10
@@ -1075,6 +1081,11 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.29':
     resolution: {integrity: sha512-uw6guiW/gcAGPDhLmd77/6lW8QLeiV5RUTsAX46Db6oLhGaVj4lhnPwb184s1bkc8kdVg/+h988dro8GRDpmYQ==}
+
+  '@lucide/astro@1.92.0':
+    resolution: {integrity: sha512-acLNx2dhP+7hIm58G5EYTTi3rVYVfkVUlszGqHLeky+FcoYRJIp0ULsQhe78QdpVzxvQF+T43N0cwl7zs60CJg==}
+    peerDependencies:
+      astro: ^4 || ^5 || ^6 || ^7
 
   '@mdx-js/mdx@3.1.1':
     resolution: {integrity: sha512-f6ZO2ifpwAQIpzGWaBQT2TXxPv6z3RBzQKpVftEWN78Vl/YweF1uwussDx8ECAXVtr3Rs89fKyG9YlzUs9DyGQ==}
@@ -4260,6 +4271,10 @@ packages:
   sigmund@1.0.1:
     resolution: {integrity: sha512-fCvEXfh6NWpm+YSuY2bpXb/VIihqWA6hLsgboC+0nl71Q7N7o2eaCW8mJa/NLvQhs6jpd3VZV4UiUQlV6+lc8g==}
 
+  simple-icons@16.41.0:
+    resolution: {integrity: sha512-29nOUWjDlGmcPn2IOPbYRsvDDPnQgtI3WHv2Fm/BD4eVe8rtdf+h07v4rAEco0B/jx9H3vsFjPbKZzrbzs/xbQ==}
+    engines: {node: '>=0.12.18'}
+
   sisteransi@1.0.5:
     resolution: {integrity: sha512-bLGGlR1QxBcynn2d5YmDX4MGjlZvy2MRBDRNHLJ8VI6l6+9FUiyTFNJ0IveOSP0bcXgVDPRcfGqA0pjaqUpfVg==}
 
@@ -5872,6 +5887,10 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.0
+
+  '@lucide/astro@1.92.0(astro@7.4.6(@astrojs/markdown-remark@7.3.5(supports-color@8.1.1))(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.19.1)(yaml@2.9.1))':
+    dependencies:
+      astro: 7.4.6(@astrojs/markdown-remark@7.3.5(supports-color@8.1.1))(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.19.1)(yaml@2.9.1)
 
   '@mdx-js/mdx@3.1.1(supports-color@8.1.1)':
     dependencies:
@@ -10186,6 +10205,8 @@ snapshots:
       side-channel-weakmap: 1.0.2
 
   sigmund@1.0.1: {}
+
+  simple-icons@16.41.0: {}
 
   sisteransi@1.0.5: {}
 
