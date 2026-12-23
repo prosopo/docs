@@ -1,28 +1,52 @@
 ---
-import { Moon, Sun } from '@lucide/astro';
+import { Monitor, Moon, Sun } from '@lucide/astro';
 ---
 
 <starlight-theme-select>
-	<button type="button" aria-label="Switch between light and dark mode" title="Switch between light and dark mode">
-		<Sun class="icon-sun" aria-hidden="true" />
-		<Moon class="icon-moon" aria-hidden="true" />
+	<button type="button" aria-label="Theme: device setting" title="Theme: device setting">
+		<Monitor class="icon-auto" aria-hidden="true" />
+		<Sun class="icon-light" aria-hidden="true" />
+		<Moon class="icon-dark" aria-hidden="true" />
 	</button>
 </starlight-theme-select>
 
 <script>
 	const storageKey = 'starlight-theme';
+	const order = ['auto', 'light', 'dark'] as const;
+	type Choice = (typeof order)[number];
+	const labels: Record<Choice, string> = {
+		auto: 'Theme: device setting',
+		light: 'Theme: light',
+		dark: 'Theme: dark',
+	};
+
+	const current = (): Choice => {
+		const choice = document.documentElement.dataset.themeChoice;
+		return choice === 'light' || choice === 'dark' ? choice : 'auto';
+	};
 
 	class StarlightThemeSelect extends HTMLElement {
 		constructor() {
 			super();
-			this.querySelector('button')?.addEventListener('click', () => {
-				const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-				document.documentElement.dataset.theme = next;
+			const button = this.querySelector('button');
+			if (!button) return;
+			const label = (): void => {
+				button.setAttribute('aria-label', labels[current()]);
+				button.title = `${labels[current()]} (click to change)`;
+			};
+			label();
+			button.addEventListener('click', () => {
+				const next = order[(order.indexOf(current()) + 1) % order.length] ?? 'auto';
+				document.documentElement.dataset.themeChoice = next;
+				const apply = (window as Window & { __applyTheme?: () => void }).__applyTheme;
+				if (apply) apply();
 				try {
-					localStorage.setItem(storageKey, next);
+					if (next === 'auto') localStorage.removeItem(storageKey);
+					else localStorage.setItem(storageKey, next);
 				} catch {
 					// Storage can be refused (private browsing); the choice still applies to this page.
 				}
+				label();
 			});
 		}
 	}
@@ -50,8 +74,12 @@ import { Moon, Sun } from '@lucide/astro';
 		width: 1rem;
 		height: 1rem;
 	}
-	:global([data-theme='dark'] .icon-moon),
-	:global([data-theme='light'] .icon-sun) {
+	button :global(svg) {
 		display: none;
+	}
+	:global([data-theme-choice='auto']) button :global(.icon-auto),
+	:global([data-theme-choice='light']) button :global(.icon-light),
+	:global([data-theme-choice='dark']) button :global(.icon-dark) {
+		display: block;
 	}
 </style>
