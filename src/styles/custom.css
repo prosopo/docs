@@ -49,3 +49,19 @@
 .expressive-code pre > code {
 	padding-inline-end: 3rem;
 }
+
+/* Comfortable reading measure for running text. */
+.sl-markdown-content p {
+	max-width: 70ch;
+	line-height: 1.6;
+}
+
+@media (pointer: coarse) {
+	.sl-markdown-content details > summary,
+	.sidebar-content details > summary {
+		min-height: 44px;
+		display: flex;
+		align-items: center;
+		padding-block: 0.5rem;
+	}
+}
