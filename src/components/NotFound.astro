@@ -1,43 +1,46 @@
 ---
-import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
 import { useTranslationsForLang } from '~/i18n/util';
-import NotFoundSvg from '~/assets/404.svg';
 import languages from '~/i18n/languages';
 import type { UILanguageKeys } from '~/i18n/translation-checkers';
 
 const defaultLang = 'en';
 const t = useTranslationsForLang(defaultLang);
 
-/**
- * Dictionary of translated content for the 404 page.
- * Creates an object like:
- * ```js
- * {
- *   en: { p: 'This page does not exist.', a: 'Take me home.' },
- *   // other languages
- * }
- * ```
- * `p` targets the paragraph content, `a` targets the link text.
- */
 const dictionary = Object.fromEntries(
 	Object.keys(languages).map((_lang) => {
 		const lang = _lang as UILanguageKeys;
-		const t = useTranslationsForLang(lang);
-		return [lang, { p: t('404.content'), a: t('404.linkText') }];
+		const tl = useTranslationsForLang(lang);
+		return [
+			lang,
+			{
+				h1: tl('404.title'),
+				p: tl('404.content'),
+				'.home': tl('404.linkText'),
+				'.search': tl('404.search'),
+				'.suggestions-label': tl('404.suggestions'),
+			},
+		];
 	})
 );
+
+const pages = (await getCollection('docs'))
+	.filter((entry) => entry.id !== '404')
+	.map((entry) => ({ slug: entry.id.replace(/\/index$/, ''), title: entry.data.title }));
 ---
 
-<div class="wrapper">
-	<Image class="galaxy" src={NotFoundSvg} alt="" loading="eager" />
-	<four-oh-four data-dictionary={JSON.stringify(dictionary)}>
-		<div class="hero-text">
-			<h1>404</h1>
-			<p>{t('404.content')}</p>
-			<a href={`/${defaultLang}/`}>{t('404.linkText')}</a>
-		</div>
-	</four-oh-four>
-</div>
+<four-oh-four data-dictionary={JSON.stringify(dictionary)} data-pages={JSON.stringify(pages)}>
+	<h1>{t('404.title')}</h1>
+	<p>{t('404.content')}</p>
+	<div class="actions">
+		<button type="button" class="search sl-flex">{t('404.search')}</button>
+		<a class="home" href={`/${defaultLang}/`}>{t('404.linkText')}</a>
+	</div>
+	<div class="suggestions" hidden>
+		<p class="suggestions-label">{t('404.suggestions')}</p>
+		<ul></ul>
+	</div>
+</four-oh-four>
 
 <style is:global>
 	main .content-panel:first-child {
@@ -45,89 +48,104 @@ const dictionary = Object.fromEntries(
 	}
 </style>
 <style>
-	.wrapper {
-		margin: -1.5rem calc(-1 * var(--sl-content-pad-x));
-		padding-block: 1.5rem;
-		display: grid;
-		grid-template: 100% / 100%;
-		overflow: hidden;
-	}
-	.wrapper > * {
-		grid-column: 1 / -1;
-		grid-row: 1 / -1;
-		place-self: center;
-	}
-
-	.galaxy {
-		min-height: 40rem;
-		object-fit: cover;
-	}
-	.hero-text {
-		text-align: center;
+	four-oh-four {
+		display: block;
+		max-width: 40rem;
+		margin: 3rem auto;
 		padding: 0 1rem;
-		color: hsl(224, 6%, 77%);
 	}
-	.hero-text h1 {
-		font-size: 6rem;
-		color: white;
+	h1 {
+		font-size: var(--sl-text-h1);
 	}
-	.hero-text p {
-		font-size: var(--sl-text-xl);
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem;
+		align-items: center;
+		margin-block: 1.5rem;
 	}
-
-	:global([data-theme='light']) a,
-	:global([data-theme='light']) a:hover {
-		color: white;
+	.search {
+		min-height: 44px;
+		padding: 0.5rem 1.25rem;
+		border-radius: 0.5rem;
+		border: 1px solid var(--sl-color-accent);
+		background: var(--sl-color-accent);
+		color: var(--sl-color-black);
+		font: inherit;
+		cursor: pointer;
+	}
+	.home {
+		min-height: 44px;
+		display: inline-flex;
+		align-items: center;
+	}
+	.suggestions ul {
+		padding-inline-start: 1.25rem;
+	}
+	.suggestions li a {
+		display: inline-block;
+		min-height: 44px;
+		line-height: 44px;
 	}
 </style>
 
 <script is:inline>
-	/**
-	 * Custom element that updates its content to match the requested URL’s language.
-	 * Script is inlined to avoid a visible flash of the English fallback content.
-	 */
+	/** Localises the page to the requested URL's language and suggests the closest pages by slug. */
 	class FourOhFour extends HTMLElement {
 		constructor() {
 			super();
 			try {
-				if (!this.dataset.dictionary) return;
-				const dictionary = JSON.parse(this.dataset.dictionary);
+				const dictionary = JSON.parse(this.dataset.dictionary || '{}');
+				const pages = JSON.parse(this.dataset.pages || '[]');
 				const languages = Object.keys(dictionary);
-
-				// Get current language from the URL path.
-				const langCodeMatch = location.pathname.match(`/(${languages.join('|')})/`);
-				const lang = langCodeMatch ? langCodeMatch[1] : 'en';
-
-				// Update homepage link to use current language.
-				const a = this.querySelector('a');
-				a.pathname = `/${lang}/`;
-
-				// Update text to use current language’s strings.
-				const translations = dictionary[lang];
-				for (const key in translations) {
-					this.querySelector(key).innerText = translations[key];
+				const match = location.pathname.match(`^/(${languages.join('|')})/`);
+				const lang = match ? match[1] : 'en';
+				this.querySelector('.home').pathname = `/${lang}/`;
+				const strings = dictionary[lang] || {};
+				for (const key in strings) {
+					const el = this.querySelector(key);
+					if (el) el.innerText = strings[key];
 				}
+				this.setAttribute('lang', lang.slice(0, 3) + lang.slice(3, 5).toUpperCase());
 
-				// Set the `lang` attribute to match the updated content.
-				const bcp47 = lang.slice(0, 3) + lang.slice(3, 5).toUpperCase();
-				this.setAttribute('lang', bcp47);
+				const wanted = location.pathname.replace(/^\/|\/$/g, '');
+				const distance = (a, b) => {
+					const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+					for (let i = 1; i <= a.length; i++) {
+						let prev = row[0];
+						row[0] = i;
+						for (let j = 1; j <= b.length; j++) {
+							const next = row[j];
+							row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+							prev = next;
+						}
+					}
+					return row[b.length];
+				};
+				const closest = pages
+					.filter((page) => page.slug.startsWith(`${lang}/`))
+					.map((page) => ({ ...page, d: distance(wanted, page.slug) }))
+					.sort((x, y) => x.d - y.d)
+					.slice(0, 3);
+				if (closest.length > 0) {
+					const list = this.querySelector('.suggestions ul');
+					for (const page of closest) {
+						const li = document.createElement('li');
+						const a = document.createElement('a');
+						a.href = `/${page.slug}/`;
+						a.textContent = page.title;
+						li.append(a);
+						list.append(li);
+					}
+					this.querySelector('.suggestions').hidden = false;
+				}
 			} catch {
-				// Falls back to static rendered text on errors, which should be fine.
+				// Keep the English text the server rendered.
 			}
+			this.querySelector('.search')?.addEventListener('click', () => {
+				document.querySelector('.DocSearch-Button')?.click();
+			});
 		}
 	}
 	customElements.define('four-oh-four', FourOhFour);
-</script>
-
-<script is:inline>
-	// Script is inlined to avoid visible flash
-	(() => {
-		// Get current language from URL, then apply it to language selector if matched
-		const language = location.pathname.split('/').at(1);
-		const cssSelector = `starlight-lang-select option[value^="/${language}/"]`;
-		const matchedLanguageOption = document.querySelector(cssSelector);
-		if (matchedLanguageOption?.parentElement) {
-			matchedLanguageOption.parentElement.value = matchedLanguageOption.value;
-		}
-	})();
 </script>
