@@ -72,8 +72,10 @@ that check in test environments. Reject them in production.
 
 Two details to be aware of:
 
-- **The `secret` is ignored.** A reserved key has no secret of its own, so the usual check that your secret matches the
-  site key in the token is skipped. Send your existing secret, or none at all — the result is the same.
+- **Send no `secret`.** A reserved key has no secret of its own. If you send your site's real secret, the token was not
+  issued for your site, so the result is `verified: false`. In CI, leave the secret out when you swap in a test key.
+  Server libraries that sign with your site's secret, such as `@prosopo/server`, get `verified: false` for test-key
+  tokens for the same reason, so call `/siteverify` directly in tests.
 - **No `score` is returned**, even on the Professional or Enterprise Tier. Nothing scored the request, so there is no score to report. Do not
   write test assertions that expect one.
 
