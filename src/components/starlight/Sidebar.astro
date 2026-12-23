@@ -26,13 +26,22 @@ route.sidebar = route.sidebar.map(remap);
 
 <SidebarPersister><SidebarSublist sublist={route.sidebar} /></SidebarPersister>
 
+<script is:inline>
+	// Starlight sidebar labels are plain text, so the "EN" note for untranslated pages is added here as real, announced text.
+	for (const link of document.querySelectorAll('a.fallback:not(:has(.fallback-lang))')) {
+		link.insertAdjacentHTML(
+			'beforeend',
+			' <span class="fallback-lang" lang="en" title="English version"><span aria-hidden="true">EN</span><span class="sr-only">(English version)</span></span>'
+		);
+	}
+</script>
+
 <div class="md:sl-hidden">
 	<MobileMenuFooter />
 </div>
 
 <style>
-	:global(.fallback)::after {
-		content: 'EN';
+	:global(.fallback .fallback-lang [aria-hidden]) {
 		vertical-align: super;
 		font-size: 0.75em;
 		font-weight: 700;

@@ -13,6 +13,7 @@ const links = (config.social || []).map((link) => {
 });
 ---
 
+<a href="https://prosopo.io/contact/" class="contact-link">Contact support</a>
 {links.map(({ label, href, path }) => (
 	<a {href} rel="me" class="sl-flex">
 		<span class="sr-only">{label}</span>
@@ -25,6 +26,11 @@ const links = (config.social || []).map((link) => {
 		color: var(--sl-color-text-accent);
 		padding: 0.5em;
 		margin: -0.5em;
+	}
+	.contact-link {
+		font-size: var(--sl-text-sm);
+		white-space: nowrap;
+		margin-inline-end: 0.25em;
 	}
 	a:hover {
 		color: var(--sl-color-white);

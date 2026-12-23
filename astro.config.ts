@@ -2,6 +2,7 @@ import { unified } from '@astrojs/markdown-remark';
 import { defineConfig, sharpImageService } from 'astro/config';
 import { makeLocalesConfig } from './config/locales';
 import { makeSidebar } from './config/sidebar';
+import { rehypeAccessibleTables } from './plugins/rehype-accessible-tables';
 import { rehypeIntentLinks } from './plugins/rehype-intent-links';
 import { rehypeTasklistEnhancer } from './plugins/rehype-tasklist-enhancer';
 import { remarkFallbackLang } from './plugins/remark-fallback-lang';
@@ -25,12 +26,14 @@ export default defineConfig({
 	integrations: [
 		starlight({
 			title: 'Prosopo Docs',
+			lastUpdated: true,
 
 			customCss: ['./src/styles/custom.css', './src/styles/brand.css'],
 			components: {
 				EditLink: './src/components/starlight/EditLink.astro',
 				Footer: './src/components/starlight/Footer.astro',
 				Head: './src/components/starlight/Head.astro',
+				PageTitle: './src/components/starlight/PageTitle.astro',
 				TableOfContents: './src/components/starlight/TableOfContents.astro',
 				PageSidebar: './src/components/starlight/PageSidebar.astro',
 				SiteTitle: './src/components/starlight/SiteTitle.astro',
@@ -84,6 +87,7 @@ export default defineConfig({
 			// Tweak GFM task list syntax
 			rehypeTasklistEnhancer(),
 			rehypeIntentLinks(),
+			rehypeAccessibleTables(),
 		],
 		}),
 	},

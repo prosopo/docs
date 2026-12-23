@@ -1,9 +1,23 @@
-{/* Inlined so the theme is set before first paint. Dark unless light was chosen, like the website. */}
+{/* Inlined so the theme is set before first paint: a stored Light/Dark choice wins, otherwise the device setting. */}
 <script is:inline>
-	try {
-		document.documentElement.dataset.theme =
-			localStorage.getItem('starlight-theme') === 'light' ? 'light' : 'dark';
-	} catch {
-		document.documentElement.dataset.theme = 'dark';
-	}
+	(() => {
+		const stored = (() => {
+			try {
+				return localStorage.getItem('starlight-theme');
+			} catch {
+				return null;
+			}
+		})();
+		const query = window.matchMedia('(prefers-color-scheme: light)');
+		const apply = () => {
+			const choice = document.documentElement.dataset.themeChoice || 'auto';
+			document.documentElement.dataset.theme =
+				choice === 'auto' ? (query.matches ? 'light' : 'dark') : choice;
+		};
+		document.documentElement.dataset.themeChoice =
+			stored === 'light' || stored === 'dark' ? stored : 'auto';
+		apply();
+		query.addEventListener('change', apply);
+		window.__applyTheme = apply;
+	})();
 </script>

@@ -11,6 +11,13 @@ import Default from '@astrojs/starlight/components/Footer.astro';
 			<path d="M2.5 2.5v3.2a15.8 15.8 0 0 1 15.8 15.8h3.2A19 19 0 0 0 2.5 2.5Z" />
 		</svg>
 	</a>
+	<nav class="help-links" aria-label="Help and legal">
+		<a href="https://prosopo.io/contact/">Contact support</a>
+		<a href="https://discord.gg/dwQx2w9Tgm">Discord</a>
+		<a href="https://prosopo.io/terms-and-conditions/">Terms</a>
+		<a href="https://prosopo.io/privacy-policy-end-users/">Privacy</a>
+		<a href="https://prosopo.io/cookie-policy/">Cookies</a>
+	</nav>
 	<p>
 		This site uses a cookie for bot protection. See our
 		<a href="https://prosopo.io/cookie-policy/">Cookie Policy</a> and
@@ -28,11 +35,53 @@ import Default from '@astrojs/starlight/components/Footer.astro';
 	}
 	.feed-link {
 		display: inline-flex;
-		margin-bottom: 0.5rem;
+		align-items: center;
+		justify-content: center;
+		min-width: 24px;
+		min-height: 24px;
+		padding: 2px;
+		margin: 0 0 0.5rem -2px;
 		color: var(--sl-color-gray-2);
+	}
+	.policy-links p a {
+		display: inline-block;
+		min-height: 24px;
+		line-height: 24px;
+	}
+	@media (pointer: coarse) {
+		.feed-link {
+			min-width: 44px;
+			min-height: 44px;
+			margin-inline-start: -12px;
+		}
+		.policy-links p a {
+			min-height: 44px;
+			line-height: 44px;
+		}
 	}
 	.feed-link:hover {
 		color: var(--sl-color-white);
+	}
+	.help-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 1.25rem;
+		margin-bottom: 0.5rem;
+	}
+	.help-links a {
+		display: inline-block;
+		min-height: 24px;
+		line-height: 24px;
+		color: var(--sl-color-gray-2);
+	}
+	.help-links a:hover {
+		color: var(--sl-color-white);
+	}
+	@media (pointer: coarse) {
+		.help-links a {
+			min-height: 44px;
+			line-height: 44px;
+		}
 	}
 	.policy-links p {
 		margin: 0;
