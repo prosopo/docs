@@ -1,10 +1,14 @@
 # build output
 dist
 .astro/
+.turbo/
+.turbo-cache/
+# prosopo/github_actions, checked out by CI jobs for its composite actions
+.shared-actions/
 
 # dependencies
 node_modules/
-package-lock.lock
+package-lock.json
 yarn.lock
 
 # logs
@@ -32,8 +36,6 @@ sandbox.config.json
 # macOS-specific files
 .DS_Store
 
-# Local Netlify folder
-.netlify
 
 # Cached requests
 .cache

@@ -1,0 +1,19 @@
+[extend]
+useDefault = true
+# Procaptcha site keys are SS58 account addresses: public by design, shipped to
+# every browser that renders a widget, and exactly the shape generic-api-key
+# flags. Seeds and mnemonics never take this form.
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+regexTarget = "secret"
+regexes = ['''^5[1-9A-HJ-NP-Za-km-z]{47}$''']
+# Sidebar entries in the navigation config are labels such as `key: 'integrations'`.
+[[rules.allowlists]]
+paths = ['''^src/i18n/[a-z-]+/nav\.ts$''']
+# Docs examples tell the reader to paste their own key in place of YOUR_API_KEY.
+[[rules]]
+id = "curl-auth-header"
+[[rules.allowlists]]
+regexTarget = "secret"
+regexes = ['''^YOUR_[A-Z_]+$''']
