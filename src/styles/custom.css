@@ -44,3 +44,8 @@
 .sl-markdown-content .table-scroll + * {
 	margin-top: 1rem;
 }
+
+/* Leave room for the copy button so long lines never run under it. */
+.expressive-code pre > code {
+	padding-inline-end: 3rem;
+}
