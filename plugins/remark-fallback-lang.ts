@@ -4,6 +4,10 @@ import path from 'path';
 import type { Plugin, Transformer } from 'unified';
 import type { Root } from 'mdast';
 
+// Visible "(EN)" for sighted readers; screen readers hear "English version" in English.
+export const FALLBACK_MARKER =
+	'&nbsp;<span class="fallback-lang" lang="en" title="English version"><span aria-hidden="true">(EN)</span><span class="sr-only">(English version)</span></span>';
+
 export function remarkFallbackLang(): Plugin<[], Root> {
 	const pageSourceDir = path.resolve('./src/content/docs');
 	const baseUrl = 'https://docs.prosopo.io/';
@@ -31,7 +35,7 @@ export function remarkFallbackLang(): Plugin<[], Root> {
 
 			link.children.push({
 				type: 'html',
-				value: `&nbsp;(EN)`,
+				value: FALLBACK_MARKER,
 			});
 		});
 	};
