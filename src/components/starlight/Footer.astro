@@ -28,8 +28,29 @@ import Default from '@astrojs/starlight/components/Footer.astro';
 	}
 	.feed-link {
 		display: inline-flex;
-		margin-bottom: 0.5rem;
+		align-items: center;
+		justify-content: center;
+		min-width: 24px;
+		min-height: 24px;
+		padding: 2px;
+		margin: 0 0 0.5rem -2px;
 		color: var(--sl-color-gray-2);
+	}
+	.policy-links p a {
+		display: inline-block;
+		min-height: 24px;
+		line-height: 24px;
+	}
+	@media (pointer: coarse) {
+		.feed-link {
+			min-width: 44px;
+			min-height: 44px;
+			margin-inline-start: -12px;
+		}
+		.policy-links p a {
+			min-height: 44px;
+			line-height: 44px;
+		}
 	}
 	.feed-link:hover {
 		color: var(--sl-color-white);
