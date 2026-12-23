@@ -26,6 +26,7 @@ export default defineConfig({
 	integrations: [
 		starlight({
 			title: 'Prosopo Docs',
+			lastUpdated: true,
 
 			customCss: ['./src/styles/custom.css', './src/styles/brand.css'],
 			components: {
