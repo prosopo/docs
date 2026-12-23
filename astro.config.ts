@@ -2,6 +2,7 @@ import { unified } from '@astrojs/markdown-remark';
 import { defineConfig, sharpImageService } from 'astro/config';
 import { makeLocalesConfig } from './config/locales';
 import { makeSidebar } from './config/sidebar';
+import { rehypeAccessibleTables } from './plugins/rehype-accessible-tables';
 import { rehypeIntentLinks } from './plugins/rehype-intent-links';
 import { rehypeTasklistEnhancer } from './plugins/rehype-tasklist-enhancer';
 import { remarkFallbackLang } from './plugins/remark-fallback-lang';
@@ -84,6 +85,7 @@ export default defineConfig({
 			// Tweak GFM task list syntax
 			rehypeTasklistEnhancer(),
 			rehypeIntentLinks(),
+			rehypeAccessibleTables(),
 		],
 		}),
 	},
