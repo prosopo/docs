@@ -93,7 +93,7 @@ export default [
     {text: 'Signing in', slug: 'portal/', key: 'portal/'},
     {text: 'Get Started', slug: 'portal/get-started', key: 'portal/get-started'},
     {text: 'Overview', slug: 'portal/overview', key: 'portal/overview'},
-    {text: 'Site Management', slug: 'portal/sites', key: 'portal/sites'},
+    {text: 'Sites', slug: 'portal/sites', key: 'portal/sites'},
     {text: 'Settings', slug: 'portal/settings', key: 'portal/settings'},
     {text: 'Traffic', slug: 'portal/traffic', key: 'portal/traffic'},
     {text: 'Audit', slug: 'portal/audit', key: 'portal/audit'},
