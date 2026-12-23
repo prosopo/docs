@@ -17,12 +17,12 @@ import { showsAssessmentCta, showsSiteKeyCta } from '~/util/signup';
 					<TableOfContents />
 				</div>
 				{showsSiteKeyCta(Astro.url.pathname) && (
-					<div class="sl-container">
+					<div class="sl-container rail-site-key">
 						<GetSiteKey placement="sidebar" />
 					</div>
 				)}
 				{showsAssessmentCta(Astro.url.pathname) && (
-					<div class="sl-container">
+					<div class="sl-container rail-assessment">
 						<BookAssessment placement="sidebar" />
 					</div>
 				)}
@@ -37,6 +37,11 @@ import { showsAssessmentCta, showsSiteKeyCta } from '~/util/signup';
 		justify-content: space-between;
 		height: 100%;
 		padding: 1rem var(--sl-sidebar-pad-x);
+	}
+	/* Say it once: the rail card is dropped when the page body already has the same card inline. */
+	:global(body:has(.sl-markdown-content [data-el$='.get-site-key-inline'])) .rail-site-key,
+	:global(body:has(.sl-markdown-content [data-el$='.book-assessment-inline'])) .rail-assessment {
+		display: none;
 	}
 	.sl-container {
 		width: calc(var(--sl-sidebar-width) - 2 * var(--sl-sidebar-pad-x));
