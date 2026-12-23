@@ -33,6 +33,7 @@ export default defineConfig({
 				EditLink: './src/components/starlight/EditLink.astro',
 				Footer: './src/components/starlight/Footer.astro',
 				Head: './src/components/starlight/Head.astro',
+				PageTitle: './src/components/starlight/PageTitle.astro',
 				TableOfContents: './src/components/starlight/TableOfContents.astro',
 				PageSidebar: './src/components/starlight/PageSidebar.astro',
 				SiteTitle: './src/components/starlight/SiteTitle.astro',
