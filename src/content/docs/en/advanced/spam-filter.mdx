@@ -88,8 +88,9 @@ Examples:
 Patterns are validated when saved:
 - Maximum 256 characters per pattern
 - Maximum 50 patterns per site
-- Lookahead, lookbehind, and large quantifiers are rejected to prevent regex-based denial of service
+- Lookahead, lookbehind, backreferences and repeat counts above 16 (such as `{17,}`) are rejected
 - Invalid regex syntax is rejected at save time
+- Patterns run on a linear-time regex engine, so no email address can make a pattern slow
 
 ### Spam email domain list
 
@@ -121,7 +122,7 @@ Content-Type: application/json
 }
 ```
 
-Call it from your server, never from a browser or app, because the request carries your secret key. It is available to sites with the domain check enabled, and rate-limited per site key. If the secret does not belong to the site key, the response is a 400 with `SITE_KEY_INVALID`. Older integrations that send the site key as `dapp` still work.
+Call it from your server, never from a browser or app, because the request carries your secret key. It is available to sites with the domain check enabled, and rate-limited per site key. A request without `secret` is refused with a 400. If the secret does not belong to the site key, the response is a 400 with `SITE_KEY_INVALID`. Older integrations that send the site key as `dapp` still work.
 
 ## Evaluation order
 
