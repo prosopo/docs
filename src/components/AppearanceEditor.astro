@@ -1,0 +1,37 @@
+---
+// The editor from the portal's Appearance tab, as a playground: nothing is
+// saved here, it writes the code for the chosen look instead.
+interface Props {
+	siteKey?: string;
+}
+
+const { siteKey = 'your_site_key' } = Astro.props;
+---
+
+<div class="appearance-editor not-content" data-sitekey={siteKey}></div>
+
+<script>
+	import { mountAppearanceEditor } from '@prosopo/widget-appearance';
+
+	for (const container of document.querySelectorAll<HTMLElement>('.appearance-editor')) {
+		mountAppearanceEditor(container, { siteKey: container.dataset.sitekey ?? 'your_site_key' });
+	}
+</script>
+
+<style>
+	.appearance-editor {
+		margin-block: 1.5rem;
+		padding: 1rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		--pa-accent: var(--sl-color-accent);
+		--pa-on-accent: var(--sl-color-black);
+		--pa-text: var(--sl-color-white);
+		--pa-muted: var(--sl-color-gray-3);
+		--pa-border: var(--sl-color-gray-5);
+		--pa-field: var(--sl-color-black);
+		--pa-error: var(--sl-color-red);
+		--pa-font: var(--sl-font);
+		--pa-mono: var(--sl-font-mono);
+	}
+</style>

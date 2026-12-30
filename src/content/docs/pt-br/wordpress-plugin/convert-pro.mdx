@@ -1,0 +1,72 @@
+---
+title: 'Convert Pro'
+description: 'Suporte ao Convert Pro.'
+---
+import {Image} from 'astro:assets';
+import ActiveIntegrations from '~/assets/wp-convert-pro-active-integrations.png';
+import Popup from '~/assets/wp-convert-pro-popup.png';
+import Inline from '~/assets/wp-convert-pro-inline.png';
+import Validation from '~/assets/wp-convert-pro-validation.png';
+import Editor from '~/assets/wp-convert-pro-editor.png';
+
+O plugin Procaptcha protege os formulários dos designs do [Convert Pro](https://www.convertpro.net/): formulários inline, pop-ups modais, slide-ins e os demais tipos de design.
+
+## 1. Configuração
+
+Não é preciso configurar cada formulário: todo design do Convert Pro com campos de formulário fica protegido assim que os dois plugins estão ativos. Para conferir se a integração está ativa:
+
+1. Acesse as configurações do plugin Procaptcha
+2. Vá para a aba "Active Integrations"
+3. Confira se o **Convert Pro** aparece na lista
+
+<Image src={ActiveIntegrations} alt={'Convert Pro na aba Active Integrations das configurações do plugin Procaptcha'} style="margin: 20px auto;"/>
+
+## 2. Posicionar o widget
+
+Os designs do Convert Pro são áreas de tamanho fixo em que cada campo tem sua posição, então é você quem escolhe onde o widget fica:
+
+1. Abra o design no editor do Convert Pro
+2. Arraste um elemento **HTML** para o design
+3. Digite isto na caixa **Enter HTML** dele:
+
+```html
+<div class="prosopo-procaptcha-convert-pro">Procaptcha</div>
+```
+
+4. Posicione o elemento onde o widget deve ficar, deixe-o com cerca de 300 × 80 pixels (o tamanho do widget) e salve o design
+
+A palavra "Procaptcha" só mostra no editor onde o elemento está: na página, o widget a substitui.
+
+<Image src={Editor} alt={'O editor do Convert Pro com um elemento HTML contendo o marcador do Procaptcha abaixo do campo de e-mail'} style="margin: 20px auto;"/>
+
+<Image src={Popup} alt={'Um pop-up modal do Convert Pro com o widget do Procaptcha abaixo do botão de download'} style="margin: 20px auto;"/>
+
+<Image src={Inline} alt={'Um formulário inline do Convert Pro com o widget do Procaptcha abaixo do campo de e-mail'} style="margin: 20px auto;"/>
+
+Designs sem o marcador continuam protegidos, com o widget posicionado pelo plugin:
+
+* **Designs inline** (no conteúdo, antes ou depois de um post, e widgets): logo abaixo do formulário, no fluxo da página.
+* **Pop-ups e slide-ins**: logo ao lado do design, na etapa com o botão de envio, para abrir e fechar junto com o design. Ele aparece acima do design quando o design fica na parte de baixo da tela, e abaixo nos demais casos.
+
+Os designs são incluídos na página e ficam apenas ocultos até serem acionados, então o widget está pronto sempre que um pop-up abre: ao carregar a página, após um intervalo, ao rolar a página ou na intenção de saída.
+
+## 3. Validação
+
+Um formulário enviado sem resolver o captcha mostra a mensagem "Please verify that you are human" abaixo do widget e não é enviado.
+
+<Image src={Validation} alt={'A mensagem de validação do Procaptcha abaixo do widget em um pop-up do Convert Pro'} style="margin: 20px auto;"/>
+
+No servidor, o token do captcha é verificado antes de o Convert Pro processar o envio, nos dois tipos de design:
+
+* designs sem serviço de e-mail marketing, que enviam o lead para você por e-mail (a ação `cp_v2_notify_admin`)
+* designs conectados a um serviço de e-mail marketing pelo Convert Pro Addon (a ação `cp_v2_add_subscriber`)
+
+Um envio com token ausente ou inválido é recusado, e a mensagem aparece no tooltip de erro do design. Depois de cada envio o widget é redefinido, pois um captcha resolvido só pode ser verificado uma vez.
+
+:::note[Visitantes logados]
+Como nas demais integrações, o captcha é ignorado para usuários logados, a menos que seja ativado para eles na aba "General" das configurações do Procaptcha.
+:::
+
+**Artigos de blog relacionados**
+
+* [How to add CAPTCHA to Convert Pro](https://prosopo.io/wordpress/how-to-add-captcha-to-convert-pro/)

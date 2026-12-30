@@ -1,0 +1,43 @@
+---
+import CtaCard from '~/components/CtaCard.astro';
+import { useTranslations } from '~/i18n/util';
+import { pageKey } from '~/util/elementIds';
+import { linkIntent } from '~/util/intent';
+import { signupEventClasses, signupHref, type SignupPlacement } from '~/util/signup';
+
+interface Props {
+	placement?: SignupPlacement;
+}
+
+const { placement = 'inline' } = Astro.props;
+const t = useTranslations(Astro);
+const href = signupHref(Astro.url.pathname, placement);
+const copy = {
+	inline: {
+		title: t('siteKeyCta.inline.title'),
+		body: t('siteKeyCta.inline.body'),
+		button: t('siteKeyCta.button'),
+	},
+	sidebar: {
+		title: t('siteKeyCta.sidebar.title'),
+		body: t('siteKeyCta.sidebar.body'),
+		button: t('siteKeyCta.button'),
+	},
+	production: {
+		title: t('siteKeyCta.production.title'),
+		body: t('siteKeyCta.production.body'),
+		button: t('siteKeyCta.productionButton'),
+	},
+}[placement];
+---
+
+<CtaCard
+	placement={placement}
+	title={copy.title}
+	body={copy.body}
+	button={copy.button}
+	href={href}
+	eventClasses={signupEventClasses(placement)}
+	elementId={`${pageKey(Astro.url.pathname)}.get-site-key-${placement}`}
+	intent={linkIntent(href)}
+/>
