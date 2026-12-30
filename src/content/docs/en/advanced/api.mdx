@@ -212,7 +212,7 @@ Requires the **Traffic** feature and the permission listed against each endpoint
 
 ### Top IPs
 
-The portal's Top IPs report is `/getlivesessions`: `topIps` lists the IP addresses with the most sessions in
+The portal's top IPs list (**Procaptcha → Traffic → IPs**) is `/getlivesessions`: `topIps` lists the IP addresses with the most sessions in
 the period, busiest first, and `uniqueIps` is how many distinct IPs there were in total.
 
 - `topIpsLimit` sets how many IPs come back, 1–500 (default 10).
@@ -237,7 +237,7 @@ curl -X POST https://api.prosopo.io/getlivesessions \
 
 ## Audit records
 
-Search individual CAPTCHA attempts — the same data as the portal's [Audit](/en/advanced/audit/) page — to
+Search individual CAPTCHA attempts — the same data as the portal's [CAPTCHA audit](/en/advanced/audit/) (**Procaptcha → Traffic → Requests**) — to
 investigate an incident or export evidence.
 
 Requires the **Search Captcha Records** feature and the `searchCaptchaRecords` permission.

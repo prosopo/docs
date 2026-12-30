@@ -1,12 +1,28 @@
 ---
 title: Traffic
-description: CAPTCHA traffic charts.
+description: CAPTCHA traffic charts, individual CAPTCHA records, top IPs and the Bot pressure report.
 i18nReady: true
 ---
 
-**Traffic** charts CAPTCHA activity for the selected site:
+**Procaptcha → Traffic** reports on CAPTCHA activity for the selected site. It has four tabs: **Overview**, **Requests**, **IPs** and **Reports**.
+
+## Overview
+
+**Overview** charts CAPTCHA activity:
 
 - **Total Traffic** and **Sessions**.
 - Traffic per CAPTCHA type: **PoW**, **Image**, **Puzzle**, **Icon Order** and **Audio**.
 - **Global Traffic Distribution**: requests by country.
 - **Traffic Filter Breakdown**: how many requests the [traffic filter](/en/advanced/traffic-filter/) caught, by category.
+
+## Requests
+
+**Requests** is the CAPTCHA audit: search individual CAPTCHA records and open one to see the whole visit. See [Audit](/en/portal/audit/).
+
+## IPs
+
+**IPs** lists the IP addresses with the most sessions. Choose a **Window** (the last 15 minutes, 30 minutes, 1 hour, 3 hours or 6 hours, or a **Custom range** of up to 6 hours) and how many **Rows** to show.
+
+## Reports
+
+**Reports** shows the Bot pressure report: the bot traffic Procaptcha stopped on the selected site over the last 30 days.
